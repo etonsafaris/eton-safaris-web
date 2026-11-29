@@ -144,7 +144,7 @@ export default function PageHero({
         <div className="absolute inset-0 bg-gradient-to-t from-[#0c241c]/80 via-[#0c241c]/45 to-[#0c241c]/25" />
         <div className="relative z-10 mx-auto flex min-h-[280px] max-w-6xl flex-col justify-end px-4 py-12 md:min-h-[360px] md:px-6 md:py-16">
           <div className="mb-3 text-white/80 [&_a]:text-white/80 [&_a:hover]:text-white">
-            <PageBreadcrumbs currentTitle={title} tone="light" truncateCurrent={isTour} />
+            <PageBreadcrumbs currentTitle={title} tone="forest" truncateCurrent={isTour} />
           </div>
           {backHref ? (
             <Link href={backHref} className="mb-3 text-sm text-white/80 hover:text-white">
