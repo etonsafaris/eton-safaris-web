@@ -7,6 +7,7 @@ import { countrySlugFromLanding, resolvePublicSlug, titleFromPublicSlug } from '
 import { countryHeroTitle } from '@/lib/country-landing-copy';
 import { countryHeroImage } from '@/lib/country-heroes';
 import { countryLabelFromSlug } from '@/lib/country-utils';
+import { resolveCountryCategoryCardImage } from '@/lib/category-display-image';
 import { getPublicRecordImage } from '@/lib/content-image';
 import { loadCategoryPageData, loadStaticCategoryParams } from '@/lib/load-public';
 import { preloadPublicHero } from '@/lib/preload-public-hero';
@@ -57,7 +58,11 @@ async function CategoryReady({ countrySlug, categorySlug }: { countrySlug: strin
     rethrowDynamicServerError(error);
     console.warn('[Public] Category page failed:', countrySlug, categorySlug, error);
   }
-  const heroImage = getPublicRecordImage(category) || countryHeroImage(countrySlug, country) || '';
+  const heroImage =
+    resolveCountryCategoryCardImage(category, { countrySlug, tours }) ||
+    getPublicRecordImage(category) ||
+    countryHeroImage(countrySlug, country) ||
+    '';
   preloadPublicHero(heroImage);
   return (
     <CategoryPageContent

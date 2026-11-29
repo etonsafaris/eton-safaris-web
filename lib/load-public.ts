@@ -1045,36 +1045,19 @@ async function loadCategoryPageDataLive(countrySlug: string, categorySlug: strin
   const slugWords = categorySlug.replace(/-/g, ' ');
 
   try {
-    const [categoriesPage, countryRow, directTours, countryPool] = await Promise.all([
-      withTimeout(
-        fetchCollectionPage('categories', [], {
-          columns: listColumns('categories'),
-          limit: 40,
-          offset: 0,
-          filters: { country: countryLabel },
-        }),
-        COUNTRY_LIST_MS,
-        { rows: [] as RecordRow[], total: 0 }
-      ),
-      withTimeout(fetchPublicRecordResilient('countries', bare), COUNTRY_LIST_MS, null),
+    const countryPage = await loadCountryPageData(bare);
+    const [directTours] = await Promise.all([
       withTimeout(fetchStandardToursForCategory(countryLabel, slugWords, 25), COUNTRY_LIST_MS, [] as RecordRow[]),
-      withTimeout(fetchToursForCountryLabel(countryLabel, 25), COUNTRY_LIST_MS, [] as RecordRow[]),
     ]);
 
-    const categories = resolveCountryPageCategories(
-      bare,
-      (categoriesPage?.rows ?? []).filter(isPublishedRecord),
-      countryPool ?? []
-    );
+    const categories = countryPage.categories ?? [];
     const category = findCategoryBySlug(categories, categorySlug, bare);
     const categoryName = category ? pickString(category, ['name', 'title']) : '';
+    const countryRow = countryPage.country;
 
     let tours = (directTours ?? []).filter((row) => !isGoogleOnlyTour(row));
     if (!tours.length) {
-      tours = filterToursByCategory(countryPool ?? [], null, categoryName || categorySlug);
-      if (!tours.length && category) {
-        tours = filterToursByCategory(countryPool ?? [], category, categorySlug);
-      }
+      tours = filterToursByCategory(countryPage.tours ?? [], category, categoryName || categorySlug);
     }
 
     const countryName = publicCountryLabel(countryRow, bare) || fallbackName;
@@ -1118,9 +1101,13 @@ export async function loadCategoryPageData(countrySlug: string, categorySlug: st
   const cat = normalizeSlug(categorySlug);
   try {
     return await cachedPublic(
-      ['category-page-v4-lists', bare, cat],
+      ['category-page-v5-from-country', bare, cat],
       ['collection:categories', 'collection:tours', `category:${bare}:${cat}`],
-      () => loadCategoryPageDataLive(countrySlug, categorySlug),
+      async () => {
+        const data = await loadCategoryPageDataLive(countrySlug, categorySlug);
+        if (!data.tours?.length) throw new Error(`category-tours-empty:${bare}:${cat}`);
+        return data;
+      },
       300
     );
   } catch (error) {

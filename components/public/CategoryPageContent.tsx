@@ -26,6 +26,7 @@ import { useEnsurePublishedAt } from '@/lib/use-ensure-published-at';
 import { publicBodyHtml } from '@/lib/embedded-content';
 import PublicHtml from '@/components/public/PublicHtml';
 import { parseCmsPageExtras } from '@/lib/cms-page-model';
+import { resolveCountryCategoryCardImage } from '@/lib/category-display-image';
 import { countryHeroImage } from '@/lib/country-heroes';
 import { categoryPageHtml } from '@/lib/category-copy';
 import { bestFaqsFor, limitFaqs } from '@/lib/best-faqs';
@@ -154,11 +155,17 @@ export default function CategoryPageContent({
     };
   }, [slug, categorySlug, live, serverPreloaded, initialCategory, initialCategories, initialTours.length]);
 
+  const displayTours = useMemo(() => {
+    const source = tours.length ? tours : initialTours;
+    return source.slice(0, 25);
+  }, [tours, initialTours]);
+
   const categoryTitle = selectedCategory
     ? getRecordTitle(selectedCategory)
     : titleFromSlug(categorySlug) || 'Safari Category';
   const countryTitle = publicCountryLabel(country, slug);
   const heroImage =
+    resolveCountryCategoryCardImage(selectedCategory, { countrySlug: slug, tours: displayTours }) ||
     (selectedCategory && getRecordImage(selectedCategory)) ||
     savedHeroImage ||
     countryHeroImage(slug, country);
@@ -190,12 +197,6 @@ export default function CategoryPageContent({
       );
     }
   );
-
-  // Server and API already scope tours to this category — trust that list.
-  const displayTours = useMemo(() => {
-    const source = tours.length ? tours : initialTours;
-    return source.slice(0, 25);
-  }, [tours, initialTours]);
 
   return (
     <>
