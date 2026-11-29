@@ -184,7 +184,7 @@ export default function CmsPageView({
             </div>
           </div>
         </section>
-        <section className="border-y border-[#1c1915] bg-[#f6f1e8] py-16 text-left text-[#1c1915]">
+        <section className="border-y border-[#1c1915] bg-white py-16 text-left text-[#1c1915]">
           <div className="mx-auto max-w-3xl px-4">
             <Heart className="mx-auto h-8 w-8 text-sage" />
             <h2 className="mt-4 font-serif text-3xl font-bold">Travel With Purpose</h2>
@@ -208,7 +208,7 @@ export default function CmsPageView({
     return (
       <PublicShell>
         <PageHero title={title} image={image} variant="about" published={published} />
-        <section className="bg-[#f6f1e8] px-4 py-14 text-[#1c1915] md:px-8 md:py-16">
+        <section className="bg-white px-4 py-14 text-[#1c1915] md:px-8 md:py-16">
           <div className="mx-auto max-w-[1100px]">
             <AboutStory blocks={blocks} html={html} videoUrl={videoUrl} image={image} />
             <DestinationChips names={destinations} tone="light" />
@@ -230,7 +230,7 @@ export default function CmsPageView({
   return (
     <PublicShell>
       <PageHero title={title} subtitle={subtitle} image={image} published={published} />
-      <section className="bg-[#f6f1e8] px-4 py-14 text-[#1c1915] md:py-16">
+      <section className="bg-white px-4 py-14 text-[#1c1915] md:py-16">
         <div className="mx-auto max-w-3xl">
           {html ? (
             <PublicHtml

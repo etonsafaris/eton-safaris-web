@@ -733,7 +733,7 @@ article > .content-subheading:first-child {
 
 .site-footer-title {
   margin: 0 0 12px;
-  color: #1c1915;
+  color: #e6b325;
   font-family: "Iowan Old Style", Palatino, Georgia, serif;
   font-size: 22px;
   font-weight: 500;
@@ -742,13 +742,13 @@ article > .content-subheading:first-child {
 }
 
 .site-footer-link {
-  color: #3f3830;
+  color: #f4efe6;
   font-size: 15px;
   line-height: 1.7;
 }
 
 .site-footer-link:hover {
-  color: #8a5a2b;
+  color: #e6b325;
 }
 
 .contact-lets-talk {
@@ -821,8 +821,8 @@ article > .content-subheading:first-child {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  background: #1c1915;
-  color: #f6f1e8;
+  background: #f7f3ea;
+  color: #1c1915;
   padding: 8px 28px;
   font-size: 11px;
   letter-spacing: 0.16em;
@@ -834,8 +834,8 @@ article > .content-subheading:first-child {
 }
 
 .site-header-plan {
-  color: #f6f1e8;
-  border-bottom: 1px solid #c4a574;
+  color: #1c1915;
+  border-bottom: 1px solid #1c1915;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   font-size: 11px;

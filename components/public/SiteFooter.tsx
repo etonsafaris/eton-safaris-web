@@ -47,12 +47,12 @@ export default function SiteFooter({ initialHome = null }: { initialHome?: HomeP
   const emailItems = publicEmails(home);
 
   return (
-    <footer className="border-t border-[#d9d2c5] bg-[#f6f1e8] text-[#1c1915]">
+    <footer className="bg-[#12352c] text-[#f4efe6]">
       <div className="mx-auto grid max-w-[1200px] gap-10 px-4 py-14 sm:px-6 md:grid-cols-2 lg:grid-cols-12">
         <div className="lg:col-span-5">
           <BrandLogo size={72} />
-          <h4 className="site-footer-title mt-4">The desk</h4>
-          <p className="mt-1 max-w-md text-base leading-relaxed text-[#3f3830]">
+          <h4 className="site-footer-title mt-4 text-[#e6b325]">Eton Safaris</h4>
+          <p className="mt-1 max-w-md text-base leading-relaxed text-[#f4efe6]/85">
             {home.ready ? home.footerAbout : ''}
           </p>
           <div className="mt-5 flex flex-wrap gap-2">
@@ -63,7 +63,7 @@ export default function SiteFooter({ initialHome = null }: { initialHome?: HomeP
                 target="_blank"
                 rel="noreferrer"
                 aria-label={link.network}
-                className="flex h-9 w-9 items-center justify-center border border-[#1c1915] text-[#1c1915] transition hover:bg-[#1c1915] hover:text-[#f6f1e8]"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/30 text-[#f4efe6] transition hover:border-[#e6b325] hover:text-[#e6b325]"
               >
                 <SocialBrandIcon network={link.network} className="h-4 w-4" />
               </a>
@@ -72,8 +72,8 @@ export default function SiteFooter({ initialHome = null }: { initialHome?: HomeP
         </div>
 
         <div className="lg:col-span-3">
-          <h4 className="site-footer-title">Places</h4>
-          <div className="mt-1 grid grid-cols-2 text-base text-[#3f3830]">
+          <h4 className="site-footer-title text-[#e6b325]">Places</h4>
+          <div className="mt-1 grid grid-cols-2 text-base text-[#f4efe6]/85">
             {(destinations ?? [])?.map((destination) => (
               <Link
                 key={destination.slug}
@@ -87,12 +87,12 @@ export default function SiteFooter({ initialHome = null }: { initialHome?: HomeP
         </div>
 
         <div className="lg:col-span-2">
-          <h4 className="site-footer-title">Index</h4>
+          <h4 className="site-footer-title text-[#e6b325]">Pages</h4>
           <div className="mt-1 space-y-0 text-base">
             <Link href="/" className="site-footer-link block">Home</Link>
-            <Link href="/tours" className="site-footer-link block">Routes</Link>
+            <Link href="/tours" className="site-footer-link block">Tours</Link>
             <Link href="/about-us" className="site-footer-link block">About</Link>
-            <Link href="/safari-updates" className="site-footer-link block">Field notes</Link>
+            <Link href="/safari-updates" className="site-footer-link block">Blog Posts</Link>
             <Link href="/gallery" className="site-footer-link block">Gallery</Link>
             <Link href="/community-support" className="site-footer-link block">Community</Link>
             <Link href="/verify" className="site-footer-link block">Verify a booking</Link>
@@ -100,8 +100,8 @@ export default function SiteFooter({ initialHome = null }: { initialHome?: HomeP
         </div>
 
         <div className="lg:col-span-2">
-          <h4 className="site-footer-title">Write to us</h4>
-          <div className="mt-1 space-y-3 text-base text-[#3f3830]">
+          <h4 className="site-footer-title text-[#e6b325]">Contact</h4>
+          <div className="mt-1 space-y-3 text-base text-[#f4efe6]/85">
             {home.ready && home.contactAddress ? (
               <p className="flex items-start gap-2">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#8a5a2b]" /> {home.contactAddress}
@@ -115,9 +115,9 @@ export default function SiteFooter({ initialHome = null }: { initialHome?: HomeP
             />
             <Link
               href="/request-a-quote"
-              className="mt-4 inline-flex border border-[#1c1915] px-4 py-2 text-[13px] uppercase tracking-[0.14em] text-[#1c1915] hover:bg-[#1c1915] hover:text-[#f6f1e8]"
+              className="mt-4 inline-flex rounded-full bg-[#e6b325] px-4 py-2 text-sm font-semibold text-[#1c1915] hover:bg-[#f0c84a]"
             >
-              Plan a route
+              Get in Touch
             </Link>
           </div>
         </div>

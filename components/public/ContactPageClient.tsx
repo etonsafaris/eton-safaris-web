@@ -91,18 +91,17 @@ export default function ContactPageClient({ heroImage = '' }: { heroImage?: stri
 
   return (
     <PublicShellServer>
-      <section className="grid bg-[#f6f1e8] lg:grid-cols-2">
-        <div className="flex flex-col justify-center px-6 py-12 md:px-12">
-          <p className="text-xs uppercase tracking-[0.18em] text-[#8a5a2b]">Wakiso desk</p>
-          <h1 className="mt-3 font-serif text-4xl font-medium leading-tight text-[#1c1915] md:text-5xl">
+      <section className="relative min-h-[280px] overflow-hidden bg-[#12352c] md:min-h-[360px]">
+        <FastCoverImage src={heroImage} alt="" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0c241c]/80 via-[#0c241c]/45 to-[#0c241c]/25" />
+        <div className="relative z-10 mx-auto flex min-h-[280px] max-w-6xl flex-col justify-end px-6 py-12 md:min-h-[360px] md:px-8">
+          <p className="text-xs uppercase tracking-[0.18em] text-[#e6b325]">Wakiso desk</p>
+          <h1 className="mt-3 max-w-3xl font-serif text-4xl font-medium leading-tight text-white md:text-5xl">
             Write the dates. We draw the route.
           </h1>
-          <p className="mt-4 max-w-md text-base leading-relaxed text-[#3f3830]">
+          <p className="mt-4 max-w-2xl text-base leading-relaxed text-white/90">
             Phone, WhatsApp, or the form below. The same desk confirms permits, lodges, and the vehicle.
           </p>
-        </div>
-        <div className="relative min-h-[280px]">
-          <FastCoverImage src={heroImage} alt="" />
         </div>
       </section>
 

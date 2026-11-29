@@ -48,7 +48,7 @@ export default function TourCard({
   const quoteHref = `/request-a-quote?${quoteParams.toString()}`;
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden bg-white shadow-sm transition-shadow hover:shadow-md">
+    <article className="group flex h-full flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5 transition-shadow hover:shadow-md">
       <Link href={`/tours/${slug}`} prefetch className="block">
         <div className="relative aspect-[4/3] overflow-hidden bg-gray-100">
           {image ? (

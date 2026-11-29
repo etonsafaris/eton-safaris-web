@@ -37,7 +37,7 @@ export default function ContentDetailLayout({
           items={items}
         />
       )}
-      <section className="bg-[#f6f1e8]">
+      <section className="bg-white">
         <article data-content-article className="mx-auto min-w-0 max-w-3xl px-5 py-10 md:px-8">
           {children}
         </article>

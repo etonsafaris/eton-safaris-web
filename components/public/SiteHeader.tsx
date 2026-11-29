@@ -1,12 +1,14 @@
-'use client';
+﻿'use client';
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import { Menu, X } from 'lucide-react';
 import BrandLogo from '@/components/BrandLogo';
+import { useHomePageContent } from '@/components/public/useHomePageContent';
 import { usePublicDestinations } from '@/components/public/usePublicDestinations';
 import { PUBLIC_SITE_LABELS } from '@/lib/collections';
+import { publicEmails, publicPhones } from '@/lib/home-page-content';
 import { destinationPublicPath } from '@/lib/cms-routes';
 import type { PublicDestination } from '@/lib/public-destinations';
 
@@ -45,20 +47,31 @@ export default function SiteHeader() {
   const { primary, more } = usePublicDestinations();
   const homeActive = pathname === '/';
   const eastAfricaActive = primary.some((destination) => destinationActive(pathname, destination));
+  const home = useHomePageContent();
+  const phone = publicPhones(home)[0]?.number;
+  const email = publicEmails(home)[0]?.address;
 
-  const countries = [...primary, ...more];
-
-  if (homeActive) {
-    return (
+  return (
       <header className="site-header is-home">
+        <div className="site-header-utility">
+          <p>
+            {[phone, email].filter(Boolean).join(' / ') || 'Eton Safaris'}
+          </p>
+          <Link href="/request-a-quote" className="site-header-plan">
+            {PUBLIC_SITE_LABELS.getInTouch}
+          </Link>
+        </div>
         <div className="site-header-brandrow">
           <Link href="/" className="site-header-logo shrink-0">
-            <BrandLogo size={52} />
+            <BrandLogo size={52} light />
           </Link>
 
           <nav className="hidden items-center lg:flex" aria-label="Primary">
-            <Link href="/" prefetch className={navClass(true)}>
+            <Link href="/" prefetch className={navClass(homeActive)}>
               Home
+            </Link>
+            <Link href="/tours" prefetch className={navClass(pathname.startsWith('/tours'))}>
+              Tours
             </Link>
             {primary.length > 0 ? (
               <div className={`site-nav-item${eastAfricaActive ? ' is-active' : ''}`}>
@@ -125,6 +138,9 @@ export default function SiteHeader() {
             <Link href="/" className="block py-2" onClick={() => setOpen(false)}>
               Home
             </Link>
+            <Link href="/tours" className="block py-2" onClick={() => setOpen(false)}>
+              Tours
+            </Link>
             {primary.length > 0 ? <p className="pt-2 text-sm uppercase tracking-widest text-[#e6b325]">{PUBLIC_SITE_LABELS.eastAfrica}</p> : null}
             {primary.map((destination) => (
               <Link
@@ -163,92 +179,4 @@ export default function SiteHeader() {
         ) : null}
       </header>
     );
-  }
-
-  return (
-    <header className="site-header">
-      <div className="site-header-utility">
-        <p>Safaris planned in Uganda, Kenya, Tanzania, and Rwanda</p>
-        <Link href="/request-a-quote" className="site-header-plan">
-          Plan a route
-        </Link>
-      </div>
-
-      <div className="site-header-brandrow">
-        <Link href="/" className="site-header-logo shrink-0">
-          <BrandLogo size={52} />
-        </Link>
-
-        <nav className="hidden items-center lg:flex" aria-label="Primary">
-          <Link href="/" prefetch className={navClass(homeActive)}>
-            Home
-          </Link>
-          <Link href="/tours" prefetch className={navClass(pathname.startsWith('/tours'))}>
-            Routes
-          </Link>
-          <Link href="/safari-updates" prefetch className={navClass(pathname.startsWith('/safari-updates'))}>
-            Field notes
-          </Link>
-          <Link href="/gallery" prefetch className={navClass(pathname.startsWith('/gallery'))}>
-            Gallery
-          </Link>
-          <Link href="/community" prefetch className={navClass(pathname.startsWith('/community'))}>
-            Community
-          </Link>
-          <Link href="/contact-us" prefetch className={navClass(pathname.startsWith('/contact'))}>
-            Desk
-          </Link>
-        </nav>
-
-        <button
-          type="button"
-          className="rounded-md p-2 text-[#1c1915] lg:hidden"
-          onClick={() => setOpen((value) => !value)}
-          aria-label="Toggle menu"
-        >
-          {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
-      </div>
-
-      <nav className="site-header-rail" aria-label="Destinations">
-        {countries.map((destination) => (
-          <Link
-            key={destination.slug}
-            href={destinationPublicPath(destination.slug)}
-            prefetch
-            className={`site-rail-link${destinationActive(pathname, destination) ? ' is-active' : ''}`}
-          >
-            <Flag iso={destination.iso} name={destination.name} />
-            {destination.name}
-          </Link>
-        ))}
-      </nav>
-
-      {open ? (
-        <div className="space-y-1 border-t border-[#d9d2c5] bg-[#f6f1e8] px-5 py-4 text-base lg:hidden">
-          <Link href="/" className="block py-2" onClick={() => setOpen(false)}>
-            Home
-          </Link>
-          <Link href="/tours" className="block py-2" onClick={() => setOpen(false)}>
-            Routes
-          </Link>
-          <Link href="/safari-updates" className="block py-2" onClick={() => setOpen(false)}>
-            Field notes
-          </Link>
-          <Link href="/gallery" className="block py-2" onClick={() => setOpen(false)}>
-            Gallery
-          </Link>
-          <Link href="/community" className="block py-2" onClick={() => setOpen(false)}>
-            Community
-          </Link>
-          <Link href="/contact-us" className="block py-2" onClick={() => setOpen(false)}>
-            Desk
-          </Link>
-          <Link href="/request-a-quote" className="block py-2" onClick={() => setOpen(false)}>
-            Plan a route
-          </Link>
-        </div>
-      ) : null}
-    </header>
-  );
 }
