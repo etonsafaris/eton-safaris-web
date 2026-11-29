@@ -9,7 +9,6 @@ import HomePageImage from '@/components/public/HomePageImage';
 import TourSearchBar from '@/components/public/TourSearchBar';
 import SectionHeading from '@/components/public/SectionHeading';
 import TestimonialsSection from '@/components/public/TestimonialsSection';
-import PaymentsSection from '@/components/public/PaymentsSection';
 import TourCard from '@/components/public/TourCard';
 import PageFaqList from '@/components/public/PageFaqList';
 import type { HomeHeroSlide } from '@/lib/home-hero-slides';
@@ -284,12 +283,20 @@ export default function HomePageClient({
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-white/90 md:text-lg">
             {current?.subtitle || 'Crafted safaris across Africa.'}
           </p>
-          <Link
-            href={current?.href ?? '/destinations'}
-            className="pointer-events-auto mt-5 inline-flex w-fit text-sm font-semibold text-[#e6b325] underline-offset-4 hover:underline"
-          >
-            {current?.cta ?? 'Explore'}
-          </Link>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link
+              href={current?.href ?? '/tours'}
+              className="inline-flex rounded-full bg-[#e6b325] px-5 py-3 text-sm font-semibold text-[#1c1915] hover:bg-[#f0c84a]"
+            >
+              {current?.cta ?? 'Tours'}
+            </Link>
+            <Link
+              href="/request-a-quote"
+              className="inline-flex rounded-full border border-white/80 px-5 py-3 text-sm font-semibold text-white hover:border-[#e6b325] hover:text-[#e6b325]"
+            >
+              {PUBLIC_SITE_LABELS.getInTouch}
+            </Link>
+          </div>
           <div className="mt-5 flex gap-2">
             {(heroSlides ?? [])?.map?.((_, index) => (
               <button
@@ -376,7 +383,6 @@ export default function HomePageClient({
       </section>
 
       <TestimonialsSection />
-      <PaymentsSection />
     </>
   );
 }

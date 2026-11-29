@@ -68,6 +68,8 @@ export default function TourSearchBar({
 
   const [category, setCategory] = useState(initialCategory);
 
+  const [length, setLength] = useState('');
+
   const [open, setOpen] = useState(false);
 
   const boxRef = useRef<HTMLDivElement>(null);
@@ -118,6 +120,8 @@ export default function TourSearchBar({
 
     if (category) params.set('category', category);
 
+    if (length) params.set('days', length);
+
     const qs = params.toString();
 
     return qs ? `/tours?${qs}` : '/tours';
@@ -160,8 +164,23 @@ export default function TourSearchBar({
 
       <div className={hero ? 'mx-auto max-w-[1100px] rounded-2xl bg-white px-3 py-3 shadow-xl md:px-4 md:py-4' : 'mx-auto max-w-[1100px] border border-[#1c1915] bg-[#f6f1e8] px-5 py-5 md:px-8 md:py-6'}>
 
-        <form onSubmit={submit} className="grid grid-cols-1 items-end gap-3 md:grid-cols-4 md:gap-4">
+        <form onSubmit={submit} className={`grid grid-cols-1 items-end gap-3 md:gap-4 ${hero ? 'md:grid-cols-[1.2fr_1.2fr_1fr_auto]' : 'md:grid-cols-4'}`}>
 
+          {hero ? (
+            <div>
+              <label className={labelClass}>Where</label>
+              <select
+                value={destination}
+                onChange={(event) => setDestination(event.target.value)}
+                className={`${fieldClass} cursor-pointer`}
+              >
+                <option>All destinations</option>
+                {destinations.map((item) => (
+                  <option key={item}>{item}</option>
+                ))}
+              </select>
+            </div>
+          ) : (
           <div className="relative" ref={boxRef}>
 
             <label className={labelClass}>
@@ -283,7 +302,9 @@ export default function TourSearchBar({
             )}
 
           </div>
+          )}
 
+          {hero ? null : (
           <div>
 
             <label className={labelClass}>
@@ -313,12 +334,13 @@ export default function TourSearchBar({
             </select>
 
           </div>
+          )}
 
           <div>
 
             <label className={labelClass}>
 
-              Activity Type
+              {hero ? 'Activity' : 'Activity Type'}
 
             </label>
 
@@ -348,6 +370,23 @@ export default function TourSearchBar({
 
           </div>
 
+          {hero ? (
+            <div>
+              <label className={labelClass}>Length</label>
+              <select
+                value={length}
+                onChange={(event) => setLength(event.target.value)}
+                className={`${fieldClass} cursor-pointer`}
+              >
+                <option value="">Any length</option>
+                <option value="1-5">1–5 days</option>
+                <option value="6-9">6–9 days</option>
+                <option value="10-14">10–14 days</option>
+                <option value="15+">15+ days</option>
+              </select>
+            </div>
+          ) : null}
+
           <button
 
             type="submit"
@@ -356,7 +395,7 @@ export default function TourSearchBar({
 
           >
 
-            <Search className="h-4 w-4" /> Search Tours
+            <Search className="h-4 w-4" /> {hero ? 'Find tours' : 'Search Tours'}
 
           </button>
 

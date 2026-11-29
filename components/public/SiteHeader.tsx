@@ -11,6 +11,7 @@ import { PUBLIC_SITE_LABELS } from '@/lib/collections';
 import { phoneWhatsAppHref, publicEmails, publicPhones } from '@/lib/home-page-content';
 import { destinationPublicPath } from '@/lib/cms-routes';
 import type { PublicDestination } from '@/lib/public-destinations';
+import HeaderLanguages from '@/components/public/HeaderLanguages';
 
 function Flag({ iso, name, large }: { iso: string; name: string; large?: boolean }) {
   if (!iso) return null;
@@ -68,9 +69,7 @@ export default function SiteHeader() {
             ) : null}
             {!phone && !email ? 'Eton Safaris' : null}
           </p>
-          <Link href="/request-a-quote" className="site-header-plan">
-            {PUBLIC_SITE_LABELS.getInTouch}
-          </Link>
+          <HeaderLanguages />
         </div>
         <div className="site-header-brandrow">
           <Link href="/" className="site-header-logo shrink-0">

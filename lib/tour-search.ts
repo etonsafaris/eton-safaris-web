@@ -85,9 +85,11 @@ function durationMatches(days: number, range: string): boolean {
   if (!range) return true;
   if (!days) return true;
   if (range === '1-3') return days >= 1 && days <= 3;
+  if (range === '1-5') return days >= 1 && days <= 5;
   if (range === '4-7') return days >= 4 && days <= 7;
-  if (range === '8-14') return days >= 8 && days <= 14;
-  if (range === '15+') return days >= 15;
+  if (range === '6-9') return days >= 6 && days <= 9;
+  if (range === '8-14' || range === '10-14') return days >= (range === '10-14' ? 10 : 8) && days <= 14;
+  if (range === '15+' || range === '15-99') return days >= 15;
   return true;
 }
 

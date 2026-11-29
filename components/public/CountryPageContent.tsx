@@ -6,7 +6,6 @@ import { resolveCountryCategoryCardImage } from '@/lib/category-display-image';
 import AmazingSafaris from '@/components/public/AmazingSafaris';
 import Carousel from '@/components/public/Carousel';
 import SafariCategoryCard from '@/components/public/SafariCategoryCard';
-import SpeakToExpertCard from '@/components/public/SpeakToExpertCard';
 import Link from 'next/link';
 import PageHero from '@/components/public/PageHero';
 import CountrySectionHeading from '@/components/public/CountrySectionHeading';
@@ -211,21 +210,14 @@ export default function CountryPageContent({
       </section>
 
       <section className="bg-white px-4 py-10 md:px-6">
-        <div className="mx-auto grid max-w-[1200px] grid-cols-1 gap-4 md:grid-cols-3">
-          <div className="md:col-span-2">
-            {descriptionHtml ? (
-              <PublicHtml className="public-prose" html={descriptionHtml} />
-            ) : null}
-            {summaryIsDistinct ? (
-              <PublicHtml className="public-prose mt-8" html={summaryHtml} />
-            ) : null}
-            <PageFaqList faqs={faqs} tone="light" className="mt-10" />
-          </div>
-          <div className="md:col-span-1">
-            <div className="md:sticky md:top-24">
-              <SpeakToExpertCard variant="country" countryName={title} />
-            </div>
-          </div>
+        <div className="mx-auto max-w-[900px]">
+          {descriptionHtml ? (
+            <PublicHtml className="public-prose" html={descriptionHtml} />
+          ) : null}
+          {summaryIsDistinct ? (
+            <PublicHtml className="public-prose mt-8" html={summaryHtml} />
+          ) : null}
+          <PageFaqList faqs={faqs} tone="light" className="mt-10" />
         </div>
       </section>
 
