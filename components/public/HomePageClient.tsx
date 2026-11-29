@@ -258,56 +258,58 @@ export default function HomePageClient({
 
   return (
     <>
-      <section className="grid min-h-[560px] bg-[#1c1915] md:min-h-[680px] lg:grid-cols-[minmax(280px,0.8fr)_1.2fr]">
-          <div className="relative z-10 flex items-end bg-[#f6f1e8] px-6 py-10 md:px-12 md:py-16">
-            <div className="w-full max-w-xl border border-[#c4a574] bg-[#f6f1e8] px-6 py-8 text-left md:px-8">
-              <h1 className="mb-3 font-serif text-4xl font-medium leading-[1.05] text-[#1c1915] md:text-5xl">
-                {current?.title || 'Eton Safaris'}
-              </h1>
-              <p className="mb-6 max-w-md text-base leading-relaxed text-[#3f3830]">
-                {current?.subtitle || 'Crafted safaris across Africa.'}
-              </p>
-              <Link
-                href={current?.href ?? '/destinations'}
-                className="pointer-events-auto inline-block border border-[#1c1915] px-5 py-2 text-xs uppercase tracking-[0.16em] text-[#1c1915] hover:bg-[#1c1915] hover:text-[#f6f1e8]"
-              >
-                {current?.cta ?? 'Explore'}
-              </Link>
-            </div>
-          </div>
-          <div className="relative min-h-[360px]">
-            <FastCoverImage src={current?.image} alt="" />
-            <button
-              type="button"
-              onClick={() => goHero(slide - 1)}
-              className="absolute left-4 top-1/2 z-20 -translate-y-1/2 border border-white/40 bg-black/30 p-3 text-white"
-              aria-label="Previous hero slide"
-            >
-              <ChevronLeft />
-            </button>
-            <button
-              type="button"
-              onClick={() => goHero(slide + 1)}
-              className="absolute right-4 top-1/2 z-20 -translate-y-1/2 border border-white/40 bg-black/30 p-3 text-white"
-              aria-label="Next hero slide"
-            >
-              <ChevronRight />
-            </button>
-          <div className="absolute bottom-6 left-6 z-20 flex gap-2">
+      <section className="relative min-h-[640px] overflow-hidden bg-[#102820] md:min-h-[760px]">
+        <FastCoverImage src={current?.image} alt="" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0c241c]/85 via-[#0c241c]/50 to-[#0c241c]/30" />
+        <button
+          type="button"
+          onClick={() => goHero(slide - 1)}
+          className="absolute left-4 top-1/2 z-20 -translate-y-1/2 rounded-full bg-black/30 p-3 text-white hover:bg-black/45"
+          aria-label="Previous hero slide"
+        >
+          <ChevronLeft />
+        </button>
+        <button
+          type="button"
+          onClick={() => goHero(slide + 1)}
+          className="absolute right-4 top-1/2 z-20 -translate-y-1/2 rounded-full bg-black/30 p-3 text-white hover:bg-black/45"
+          aria-label="Next hero slide"
+        >
+          <ChevronRight />
+        </button>
+        <div className="relative z-10 mx-auto flex min-h-[640px] max-w-6xl flex-col justify-end px-4 pb-16 pt-16 md:min-h-[760px] md:px-6 md:pb-20">
+          <h1 className="max-w-3xl font-serif text-4xl font-medium leading-[1.08] text-white md:text-6xl">
+            {current?.title || 'Eton Safaris'}
+          </h1>
+          <p className="mt-4 max-w-2xl text-base leading-relaxed text-white/90 md:text-lg">
+            {current?.subtitle || 'Crafted safaris across Africa.'}
+          </p>
+          <Link
+            href={current?.href ?? '/destinations'}
+            className="pointer-events-auto mt-5 inline-flex w-fit text-sm font-semibold text-[#e6b325] underline-offset-4 hover:underline"
+          >
+            {current?.cta ?? 'Explore'}
+          </Link>
+          <div className="mt-5 flex gap-2">
             {(heroSlides ?? [])?.map?.((_, index) => (
               <button
                 key={index}
                 type="button"
                 onClick={() => goHero(index)}
-                className={`relative z-20 h-2 w-2 rounded-full ${index === slide ? 'bg-white' : 'bg-white/40'}`}
+                className={`relative z-20 h-2.5 w-2.5 rounded-full ${index === slide ? 'bg-[#e6b325]' : 'bg-white/50'}`}
                 aria-label={`Go to slide ${index + 1}`}
               />
             ))}
           </div>
-          </div>
+          <TourSearchBar
+            variant="hero"
+            className="mt-8"
+            tours={tours ?? []}
+            categories={categories ?? []}
+            destinations={destinationOptions ?? []}
+          />
+        </div>
       </section>
-
-      <TourSearchBar tours={tours ?? []} categories={categories ?? []} destinations={destinationOptions ?? []} />
 
       <section className="py-16">
         <div className="mx-auto max-w-7xl px-4">

@@ -924,6 +924,43 @@ article > .content-subheading:first-child {
   background: #4a6b3a;
 }
 
+.site-header.is-home {
+  background: #12352c;
+  border-bottom: 0;
+}
+
+.site-header.is-home .site-header-brandrow {
+  padding: 14px 28px;
+}
+
+.site-header.is-home .site-nav-item {
+  color: #f6f1e8;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 15px;
+}
+
+.site-header.is-home .site-nav-item:hover,
+.site-header.is-home .site-nav-item.is-active {
+  color: #e6b325;
+}
+
+.site-header-gold {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  background: #e6b325;
+  color: #1c1915;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 10px 18px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.site-header-gold:hover {
+  background: #f0c84a;
+}
+
 .site-newsletter {
   display: flex;
   width: 100%;

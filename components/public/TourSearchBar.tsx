@@ -34,6 +34,8 @@ type TourSearchBarProps = {
 
   className?: string;
 
+  variant?: 'plain' | 'hero';
+
 };
 
 
@@ -53,6 +55,8 @@ export default function TourSearchBar({
   initialCategory = '',
 
   className = '',
+
+  variant = 'plain',
 
 }: TourSearchBarProps) {
 
@@ -134,9 +138,19 @@ export default function TourSearchBar({
 
 
 
-  const fieldClass =
+  const hero = variant === 'hero';
 
-    'w-full border border-gray-200 bg-[#f9f9f9] px-4 py-2.5 text-sm text-[#333] outline-none focus:border-moss';
+  const fieldClass = hero
+
+    ? 'w-full border-0 bg-transparent px-3 py-2.5 text-sm text-[#1c1915] outline-none'
+
+    : 'w-full border border-gray-200 bg-[#f9f9f9] px-4 py-2.5 text-sm text-[#333] outline-none focus:border-moss';
+
+  const labelClass = hero
+
+    ? 'mb-1 block px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#8a8478]'
+
+    : 'mb-1.5 block text-[11px] font-semibold uppercase tracking-widest text-moss';
 
 
 
@@ -144,13 +158,13 @@ export default function TourSearchBar({
 
     <div className={`relative z-20 ${className}`}>
 
-      <div className="mx-auto max-w-[1100px] border border-[#1c1915] bg-[#f6f1e8] px-5 py-5 md:px-8 md:py-6">
+      <div className={hero ? 'mx-auto max-w-[1100px] rounded-2xl bg-white px-3 py-3 shadow-xl md:px-4 md:py-4' : 'mx-auto max-w-[1100px] border border-[#1c1915] bg-[#f6f1e8] px-5 py-5 md:px-8 md:py-6'}>
 
         <form onSubmit={submit} className="grid grid-cols-1 items-end gap-3 md:grid-cols-4 md:gap-4">
 
           <div className="relative" ref={boxRef}>
 
-            <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-widest text-moss">
+            <label className={labelClass}>
 
               Search by Name
 
@@ -272,7 +286,7 @@ export default function TourSearchBar({
 
           <div>
 
-            <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-widest text-moss">
+            <label className={labelClass}>
 
               Destination
 
@@ -302,7 +316,7 @@ export default function TourSearchBar({
 
           <div>
 
-            <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-widest text-moss">
+            <label className={labelClass}>
 
               Activity Type
 
@@ -338,7 +352,7 @@ export default function TourSearchBar({
 
             type="submit"
 
-            className="flex items-center justify-center gap-2 bg-moss px-6 py-2.5 text-sm font-semibold uppercase tracking-widest text-white hover:bg-[#4a6b3a]"
+            className={hero ? 'flex items-center justify-center gap-2 rounded-full bg-[#e6b325] px-6 py-3 text-sm font-semibold text-[#1c1915] hover:bg-[#f0c84a]' : 'flex items-center justify-center gap-2 bg-moss px-6 py-2.5 text-sm font-semibold uppercase tracking-widest text-white hover:bg-[#4a6b3a]'}
 
           >
 
