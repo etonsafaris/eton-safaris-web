@@ -8,7 +8,7 @@ import BrandLogo from '@/components/BrandLogo';
 import { useHomePageContent } from '@/components/public/useHomePageContent';
 import { usePublicDestinations } from '@/components/public/usePublicDestinations';
 import { PUBLIC_SITE_LABELS } from '@/lib/collections';
-import { publicEmails, publicPhones } from '@/lib/home-page-content';
+import { phoneWhatsAppHref, publicEmails, publicPhones } from '@/lib/home-page-content';
 import { destinationPublicPath } from '@/lib/cms-routes';
 import type { PublicDestination } from '@/lib/public-destinations';
 
@@ -55,7 +55,18 @@ export default function SiteHeader() {
       <header className="site-header is-home">
         <div className="site-header-utility">
           <p>
-            {[phone, email].filter(Boolean).join(' / ') || 'Eton Safaris'}
+            {phone ? <a href={`tel:${phone.replace(/\s/g, '')}`}>{phone}</a> : null}
+            {phone && email ? ' / ' : null}
+            {email ? <a href={`mailto:${email}`}>{email}</a> : null}
+            {phone ? (
+              <>
+                {' / '}
+                <a href={phoneWhatsAppHref(phone)} target="_blank" rel="noreferrer">
+                  WhatsApp
+                </a>
+              </>
+            ) : null}
+            {!phone && !email ? 'Eton Safaris' : null}
           </p>
           <Link href="/request-a-quote" className="site-header-plan">
             {PUBLIC_SITE_LABELS.getInTouch}
@@ -132,6 +143,16 @@ export default function SiteHeader() {
             </button>
           </div>
         </div>
+
+        <nav className="flex gap-4 overflow-x-auto px-5 pb-3 text-sm text-[#f6f1e8] lg:hidden" aria-label="Sections">
+          <Link href="/" className="shrink-0">Home</Link>
+          <Link href="/tours" className="shrink-0">Tours</Link>
+          <Link href="/destinations" className="shrink-0">Destinations</Link>
+          <Link href="/safari-updates" className="shrink-0">{PUBLIC_SITE_LABELS.blogPosts}</Link>
+          <Link href="/gallery" className="shrink-0">Gallery</Link>
+          <Link href="/community" className="shrink-0">Community</Link>
+          <Link href="/contact-us" className="shrink-0">{PUBLIC_SITE_LABELS.getInTouch}</Link>
+        </nav>
 
         {open ? (
           <div className="space-y-1 border-t border-white/15 bg-[#12352c] px-5 py-4 text-base text-[#f6f1e8] lg:hidden">

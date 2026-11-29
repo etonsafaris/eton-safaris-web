@@ -73,6 +73,8 @@ function staticDetailBuildLimit() {
 
 /** Cap public DB waits so a slow Aiven round-trip cannot stall every page. */
 const PUBLIC_QUERY_MS = 900;
+/** Country and category pages need the full category and tour lists, not a timed-out empty set. */
+const COUNTRY_LIST_MS = 8000;
 
 const FAKE_STAY_SLUG_RE =
   /-(river|savannah|forest|hilltop|horizon|baobab|mist|sunset|valley|lagoon|canyon|plateau|oasis|crest|trail)-(luxury|safari)-(lodge|camp|hotel|bandas)(-|$)/i;
@@ -419,11 +421,15 @@ export async function loadCountryPageData(slug: string) {
   const normalized = normalizeSlug(slug);
   try {
     return await cachedPublic(
-      ['country-page-data-v32-instant', normalized],
+      ['country-page-data-v33-lists', normalized],
       ['collection:countries', 'collection:categories', 'collection:tours', `country:${normalized}`],
       async () => {
         const data = await loadCountryPageDataInner(normalized);
-        return withCountryPageFallback(data ?? EMPTY_COUNTRY_PAGE_DATA, normalized);
+        const filled = withCountryPageFallback(data ?? EMPTY_COUNTRY_PAGE_DATA, normalized);
+        if (!filled.categories.length && !filled.tours.length) {
+          throw new Error(`country-page-empty:${normalized}`);
+        }
+        return filled;
       },
       PUBLIC_DETAIL_REVALIDATE_SECONDS
     );
@@ -455,8 +461,8 @@ export async function loadCountryPageDataResilient(slug: string): Promise<Countr
 
 type CountryPageLoadOptions = { requirePublishedCountry?: boolean };
 
-/** Keep the country page inside ~1s even when Aiven is slow. */
-const COUNTRY_PAGE_QUERY_MS = 900;
+/** Keep a slow database from being stored as an empty country page. */
+const COUNTRY_PAGE_QUERY_MS = COUNTRY_LIST_MS;
 
 async function loadCountryPageDataInner(
   slug: string,
@@ -1047,12 +1053,12 @@ async function loadCategoryPageDataLive(countrySlug: string, categorySlug: strin
           offset: 0,
           filters: { country: countryLabel },
         }),
-        PUBLIC_QUERY_MS,
+        COUNTRY_LIST_MS,
         { rows: [] as RecordRow[], total: 0 }
       ),
-      withTimeout(fetchPublicRecordResilient('countries', bare), PUBLIC_QUERY_MS, null),
-      withTimeout(fetchStandardToursForCategory(countryLabel, slugWords, 25), PUBLIC_QUERY_MS, [] as RecordRow[]),
-      withTimeout(fetchToursForCountryLabel(countryLabel, 25), PUBLIC_QUERY_MS, [] as RecordRow[]),
+      withTimeout(fetchPublicRecordResilient('countries', bare), COUNTRY_LIST_MS, null),
+      withTimeout(fetchStandardToursForCategory(countryLabel, slugWords, 25), COUNTRY_LIST_MS, [] as RecordRow[]),
+      withTimeout(fetchToursForCountryLabel(countryLabel, 25), COUNTRY_LIST_MS, [] as RecordRow[]),
     ]);
 
     const categories = resolveCountryPageCategories(
@@ -1112,7 +1118,7 @@ export async function loadCategoryPageData(countrySlug: string, categorySlug: st
   const cat = normalizeSlug(categorySlug);
   try {
     return await cachedPublic(
-      ['category-page-v3-parallel', bare, cat],
+      ['category-page-v4-lists', bare, cat],
       ['collection:categories', 'collection:tours', `category:${bare}:${cat}`],
       () => loadCategoryPageDataLive(countrySlug, categorySlug),
       300
