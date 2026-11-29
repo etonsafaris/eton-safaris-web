@@ -1220,25 +1220,31 @@ export async function fetchCategoriesAssignedToCountry(
   if (!label) return [];
   const capped = Math.max(1, Math.min(limit, 24));
   const like = `%${label}%`;
-  const columns = publicListColumnsFor('categories') || 'id,name,slug,seo_slug,country,image_url';
+  const slugLike = `%${label.toLowerCase().replace(/\s+/g, '-')}%`;
+  const columns = publicListColumnsFor('categories') || 'id,name,slug,seo_slug,country,image_url,social_image_url';
+  const matchSql = `(country ILIKE $1 OR name ILIKE $1 OR COALESCE(title::text, '') ILIKE $1 OR slug ILIKE $2 OR seo_slug ILIKE $2)`;
   try {
     const res = await db.query(
-      `SELECT ${columns} FROM categories WHERE country ILIKE $1 LIMIT ${capped}`,
-      [like]
+      `SELECT ${columns} FROM categories WHERE ${matchSql} LIMIT ${capped}`,
+      [like, slugLike]
     );
-    return (res.rows as RecordRow[]).map(jsonSafeRow);
+    const rows = (res.rows as RecordRow[]).map(jsonSafeRow);
+    if (rows.length) return rows;
   } catch (error: any) {
     try {
       const res = await db.query(
-        `SELECT id,name,slug,seo_slug,country,image_url FROM categories WHERE country ILIKE $1 LIMIT ${capped}`,
-        [like]
+        `SELECT id,name,slug,seo_slug,country,image_url,social_image_url FROM categories
+         WHERE country ILIKE $1 OR name ILIKE $1 OR slug ILIKE $2
+         LIMIT ${capped}`,
+        [like, slugLike]
       );
-      return (res.rows as RecordRow[]).map(jsonSafeRow);
+      const rows = (res.rows as RecordRow[]).map(jsonSafeRow);
+      if (rows.length) return rows;
     } catch (inner: any) {
       console.error('[Aiven] fetchCategoriesAssignedToCountry failed:', inner.message);
-      return [];
     }
   }
+  return [];
 }
 
 /** Country-scoped tour cards — filter in Aiven database instead of downloading all tours. */

@@ -930,7 +930,21 @@ article > .content-subheading:first-child {
 }
 
 .site-header.is-home .site-header-brandrow {
-  padding: 14px 28px;
+  padding: 14px 28px 8px;
+}
+
+.site-header-sections {
+  display: flex;
+  gap: 18px;
+  overflow-x: auto;
+  padding: 0 28px 14px;
+  color: #f6f1e8;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.site-header-sections a:hover {
+  color: #e6b325;
 }
 
 .site-header.is-home .site-nav-item {
@@ -968,8 +982,8 @@ article > .content-subheading:first-child {
   justify-content: space-between;
   gap: 24px;
   padding: 28px 40px;
-  background: #1c1915;
-  border-top: 1px solid #3a332b;
+  background: #0e2b23;
+  border-top: 1px solid rgba(230, 179, 37, 0.35);
 }
 
 .site-newsletter-title {

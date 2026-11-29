@@ -1,6 +1,5 @@
 'use client';
 
-import Image from 'next/image';
 import { useCallback, useEffect, useState } from 'react';
 import {
   CATEGORY_THUMB_HEIGHT,
@@ -40,16 +39,14 @@ export default function CategoryThumbnail({ category, alt, className = '', srcOv
   }
 
   return (
-    <Image
+    <img
       src={src}
       alt={alt}
       width={CATEGORY_THUMB_WIDTH}
       height={CATEGORY_THUMB_HEIGHT}
-      sizes="(max-width: 640px) 45vw, 200px"
       loading="lazy"
       className={`h-full w-full object-cover ${className}`.trim()}
       onError={onError}
-      unoptimized={src.includes('images.unsplash.com') || src.startsWith('/api/media/')}
     />
   );
 }

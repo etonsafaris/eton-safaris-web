@@ -46,10 +46,22 @@ function tourCategoryLabels(tours: RecordRow[] | null | undefined): string[] {
   return labels;
 }
 
+function firstTourImageForLabel(tours: RecordRow[], label: string): string {
+  const key = normalizeSlug(label);
+  for (const tour of tours) {
+    const tourLabel = normalizeSlug(pickString(tour, ['category', 'category_name', 'safari_category']));
+    if (tourLabel !== key) continue;
+    const image = pickString(tour, ['image_url', 'social_image_url', 'image', 'cover_image']);
+    if (image) return image;
+  }
+  return '';
+}
+
 function synthesizeCategoriesFromTours(countrySlug: string, tours: RecordRow[]): RecordRow[] {
   const countryName = countryLabelFromSlug(countrySlug) || countrySlug;
   return tourCategoryLabels(tours).map((label) => {
     const slug = normalizeSlug(label);
+    const image = firstTourImageForLabel(tours, label);
     return {
       name: label,
       title: label,
@@ -57,6 +69,8 @@ function synthesizeCategoriesFromTours(countrySlug: string, tours: RecordRow[]):
       seo_slug: slug,
       country: countryName,
       status: 'published',
+      image_url: image,
+      social_image_url: image,
     } as RecordRow;
   });
 }

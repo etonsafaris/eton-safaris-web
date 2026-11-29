@@ -145,7 +145,7 @@ export default function SiteFooter({ initialHome = null }: { initialHome?: HomeP
         <p className="bg-[#1c1915] px-4 py-2 text-center text-sm text-[#f6f1e8]">{status}</p>
       )}
 
-      <div className="border-t border-[#3a332b] bg-[#1c1915]">
+      <div className="border-t border-[#e6b325]/30 bg-[#0c241e]">
         <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-4 text-base text-[#f6f1e8] sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p>© {new Date().getFullYear()} Eton Safaris. All Rights Reserved.</p>
           <div className="flex flex-wrap items-center gap-3">

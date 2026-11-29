@@ -144,7 +144,7 @@ export default function SiteHeader() {
           </div>
         </div>
 
-        <nav className="flex gap-4 overflow-x-auto px-5 pb-3 text-sm text-[#f6f1e8] lg:hidden" aria-label="Sections">
+        <nav className="site-header-sections lg:hidden" aria-label="Sections">
           <Link href="/" className="shrink-0">Home</Link>
           <Link href="/tours" className="shrink-0">Tours</Link>
           <Link href="/destinations" className="shrink-0">Destinations</Link>
