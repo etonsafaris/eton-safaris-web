@@ -167,8 +167,8 @@ export default function PlacePageContent({
       />
 
       <section className="bg-white px-4 py-10 md:px-6">
-        <div className="mx-auto grid max-w-[1200px] grid-cols-1 gap-4 md:grid-cols-3">
-          <div className="md:col-span-2">
+        <div className="w-full">
+          <div>
             {descriptionTitle ? <h2 className="content-subheading">{descriptionTitle}</h2> : null}
             {descriptionHtml ? (
               <PublicHtml className="public-prose" html={descriptionHtml} />
@@ -192,8 +192,8 @@ export default function PlacePageContent({
               tone="light"
             />
           </div>
-          <div className="md:col-span-1">
-            <div className="md:sticky md:top-24">
+          <div className="mt-10">
+            <div>
               <RelatedSidebar
                 title="Other Places"
                 countryName={countryTitle}

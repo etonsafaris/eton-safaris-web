@@ -210,7 +210,7 @@ export default function CountryPageContent({
       </section>
 
       <section className="bg-white px-4 py-10 md:px-6">
-        <div className="mx-auto max-w-[900px]">
+        <div className="w-full">
           {descriptionHtml ? (
             <PublicHtml className="public-prose" html={descriptionHtml} />
           ) : null}

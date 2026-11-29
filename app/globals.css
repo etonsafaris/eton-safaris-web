@@ -735,7 +735,7 @@ article > .content-subheading:first-child {
   margin: 0 0 8px;
   color: #e6b325;
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-  font-size: 12px;
+  font-size: 18px;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -743,8 +743,8 @@ article > .content-subheading:first-child {
 
 .site-footer-link {
   color: #f4efe6;
-  font-size: 13px;
-  line-height: 1.45;
+  font-size: 16px;
+  line-height: 1.55;
 }
 
 .site-footer-link:hover {
@@ -1021,7 +1021,7 @@ body {
   margin: 0 0 0 10px;
   color: #fff;
   font-family: Merriweather, Georgia, serif;
-  font-size: 1.05rem;
+  font-size: 1.35rem;
   font-style: italic;
   font-weight: 600;
 }

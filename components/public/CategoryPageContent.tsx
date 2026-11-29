@@ -213,21 +213,17 @@ export default function CategoryPageContent({
       />
 
       <section className="bg-white px-4 py-10 md:px-6">
-        <div className="mx-auto grid max-w-[1200px] grid-cols-1 gap-4 md:grid-cols-3">
-          <div className="md:col-span-2">
-            {categoryBody ? (
-              <PublicHtml className="public-prose" html={categoryBody} />
-            ) : ready ? (
-              <p className="text-[#222]">
-                Discover {categoryTitle.toLowerCase()} tour packages in {countryTitle}.
-              </p>
-            ) : null}
-            <PageFaqList faqs={faqs} tone="light" className="mt-10" />
-          </div>
-          <div className="md:col-span-1">
-            <div className="md:sticky md:top-24">
-              <SpeakToExpertCard variant="country" countryName={countryTitle} />
-            </div>
+        <div className="w-full">
+          {categoryBody ? (
+            <PublicHtml className="public-prose" html={categoryBody} />
+          ) : ready ? (
+            <p className="text-[#222]">
+              Discover {categoryTitle.toLowerCase()} tour packages in {countryTitle}.
+            </p>
+          ) : null}
+          <PageFaqList faqs={faqs} tone="light" className="mt-10" />
+          <div className="mt-8 max-w-sm">
+            <SpeakToExpertCard variant="country" countryName={countryTitle} />
           </div>
         </div>
       </section>

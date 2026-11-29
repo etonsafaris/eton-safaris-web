@@ -38,7 +38,7 @@ export default function ContentDetailLayout({
         />
       )}
       <section className="bg-white">
-        <article data-content-article className="mx-auto min-w-0 max-w-3xl px-5 py-10 md:px-8">
+        <article data-content-article className="w-full min-w-0 px-4 py-8 sm:px-6 md:px-8">
           {children}
         </article>
         <div className="border-t border-[#d9d2c5] px-5 py-8 md:px-8">
