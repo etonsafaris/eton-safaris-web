@@ -1046,18 +1046,22 @@ async function loadCategoryPageDataLive(countrySlug: string, categorySlug: strin
 
   try {
     const countryPage = await loadCountryPageData(bare);
-    const [directTours] = await Promise.all([
-      withTimeout(fetchStandardToursForCategory(countryLabel, slugWords, 25), COUNTRY_LIST_MS, [] as RecordRow[]),
-    ]);
-
     const categories = countryPage.categories ?? [];
     const category = findCategoryBySlug(categories, categorySlug, bare);
     const categoryName = category ? pickString(category, ['name', 'title']) : '';
     const countryRow = countryPage.country;
 
-    let tours = (directTours ?? []).filter((row) => !isGoogleOnlyTour(row));
-    if (!tours.length) {
-      tours = filterToursByCategory(countryPage.tours ?? [], category, categoryName || categorySlug);
+    let tours = filterToursByCategory(countryPage.tours ?? [], category, categoryName || categorySlug).filter(
+      (row) => !isGoogleOnlyTour(row)
+    );
+    if (tours.length < 4) {
+      const directTours = await withTimeout(
+        fetchStandardToursForCategory(countryLabel, categoryName || slugWords, 25),
+        COUNTRY_LIST_MS,
+        [] as RecordRow[]
+      );
+      const extra = (directTours ?? []).filter((row) => !isGoogleOnlyTour(row));
+      if (extra.length > tours.length) tours = extra;
     }
 
     const countryName = publicCountryLabel(countryRow, bare) || fallbackName;
