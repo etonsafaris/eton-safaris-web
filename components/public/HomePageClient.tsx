@@ -294,7 +294,7 @@ export default function HomePageClient({
               href="/request-a-quote"
               className="inline-flex rounded-full border border-white/80 px-5 py-3 text-sm font-semibold text-white hover:border-[#e6b325] hover:text-[#e6b325]"
             >
-              {PUBLIC_SITE_LABELS.getInTouch}
+              Request a quote
             </Link>
           </div>
           <div className="mt-5 flex gap-2">

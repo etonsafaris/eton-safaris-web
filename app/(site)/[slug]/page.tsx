@@ -18,6 +18,7 @@ import { DEFAULT_CMS_PAGES } from '@/lib/cms-defaults';
 import { parseCmsPageExtras, stripHtmlText } from '@/lib/cms-page-model';
 import { fetchCollectionRecords, getRecordImage, getRecordTitle, pickString } from '@/lib/data';
 import { seoValuesFromRecord } from '@/lib/seo';
+import { clampPublicTitle } from '@/lib/public-title';
 import { metadataFromSeo } from '@/lib/seo-public';
 import { hydratePublicCmsPage } from '@/lib/hydrate-cms-page';
 import { loadCmsPageResilient } from '@/lib/load-public';
@@ -47,7 +48,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     const label = countryLabelFromSlug(slug) || slug;
     const headline = countryHeroTitle(slug, label);
     return {
-      title: headline,
+      title: { absolute: clampPublicTitle(headline) },
       description: `${headline} with Eton Safaris.`,
     };
   }

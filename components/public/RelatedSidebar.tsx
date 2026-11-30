@@ -3,7 +3,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import SpeakToExpertCard from '@/components/public/SpeakToExpertCard';
 import { publicImagePlaceholderArt, publicImageSrcOrFallback } from '@/lib/public-image';
 
 export type RelatedSidebarItem = {
@@ -41,8 +40,6 @@ function SidebarThumb({ src, title }: { src?: string | null; title: string }) {
 export default function RelatedSidebar({
   title,
   items,
-  countryName = '',
-  showExpert = true,
   alwaysShow = false,
   layout = 'stack',
 }: {
@@ -82,11 +79,6 @@ export default function RelatedSidebar({
               </li>
             ))}
           </ul>
-        </div>
-      ) : null}
-      {showExpert ? (
-        <div className={safeItems.length > 0 ? 'mt-6' : ''}>
-          <SpeakToExpertCard variant="country" countryName={countryName} />
         </div>
       ) : null}
     </aside>

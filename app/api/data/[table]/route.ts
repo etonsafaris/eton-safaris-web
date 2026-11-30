@@ -73,7 +73,8 @@ export async function GET(
   const requested = url.searchParams.get('select');
   const listColumns = publicListColumnsFor(table) || publicListColumnsFor(table.replace(/s$/, '')) || '';
   const range = url.searchParams.get('range')?.match(/^(\d+)-(\d+)$/);
-  const maxLimit = table === 'tours' ? 96 : HEAVY_TABLES.has(table) ? 200 : 1000;
+  const durationRange = table === 'tours' ? url.searchParams.get('days') || '' : '';
+  const maxLimit = table === 'tours' ? (durationRange ? 240 : 96) : HEAVY_TABLES.has(table) ? 200 : 1000;
   const defaultLimit = table === 'tours' ? 48 : 48;
   const limit = range
     ? Math.min(Number(range[2]) - Number(range[1]) + 1, maxLimit)
@@ -130,6 +131,14 @@ export async function GET(
   }
   if (table === 'tours' && url.searchParams.get('scope') === 'public' && !keyedRow) {
     conditions.push(publicStandardTourSql());
+  }
+  if (durationRange) {
+    const { durationSql } = await import('@/lib/tour-length');
+    const duration = durationSql(durationRange, params.length + 1);
+    if (duration) {
+      params.push(...duration.values);
+      conditions.push(duration.sql);
+    }
   }
   const whereSql = conditions.length ? ` WHERE ${conditions.join(' AND ')}` : '';
 

@@ -1359,9 +1359,10 @@ export async function searchTours(options: {
   query?: string;
   country?: string;
   category?: string;
+  days?: string;
   limit?: number;
 }): Promise<RecordRow[]> {
-  const capped = Math.max(1, Math.min(options.limit ?? 24, 96));
+  const capped = Math.max(1, Math.min(options.limit ?? 24, options.days ? 240 : 96));
   const query = sanitizeIlike(options.query || '');
   const country = sanitizeIlike(options.country || '');
   const category = sanitizeIlike((options.category || '').replace(/-/g, ' '));
@@ -1386,6 +1387,15 @@ export async function searchTours(options: {
       whereClauses.push(`category ILIKE $${paramIndex}`);
       params.push(`%${category}%`);
       paramIndex++;
+    }
+    if (options.days) {
+      const { durationSql } = await import('@/lib/tour-length');
+      const duration = durationSql(options.days, paramIndex);
+      if (duration) {
+        whereClauses.push(duration.sql);
+        params.push(...duration.values);
+        paramIndex += duration.values.length;
+      }
     }
     whereClauses.push(publicStandardTourSql());
 

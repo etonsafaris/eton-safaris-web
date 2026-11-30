@@ -260,6 +260,7 @@ export async function searchTours(options: {
   query?: string;
   country?: string;
   category?: string;
+  days?: string;
   limit?: number;
 }) {
   if (!browser()) return searchToursServer(options);
@@ -269,6 +270,7 @@ export async function searchTours(options: {
     params.set('ilike.country', `%${options.country}%`);
   }
   if (options.category) params.set('ilike.category', `%${options.category}%`);
+  if (options.days) params.set('days', options.days);
   const rows = await fetchTourRows(params);
   return rows.filter((row) => !isGoogleOnlyTour(row));
 }

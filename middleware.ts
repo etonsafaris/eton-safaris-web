@@ -54,6 +54,11 @@ export function middleware(request: NextRequest) {
   const hostname = request.headers.get('host') || '';
   const url = request.nextUrl.clone();
   const { pathname, search } = request.nextUrl;
+  const host = hostname.toLowerCase().split(':')[0];
+
+  if (host === 'etonsafaris.com') {
+    return NextResponse.redirect(new URL(`https://www.etonsafaris.com${pathname}${search}`), 308);
+  }
 
   if (isAdminHost(hostname)) {
     if (isPublicStaticAsset(pathname)) {
@@ -83,7 +88,6 @@ export function middleware(request: NextRequest) {
   }
 
   if (isMainPublicHost(hostname) && isBlockedAdminPath(pathname)) {
-    const host = hostname.toLowerCase().split(':')[0];
     if (/\.vercel\.app$/i.test(host)) {
       return NextResponse.next();
     }

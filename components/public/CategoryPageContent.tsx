@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import AmazingSafaris from '@/components/public/AmazingSafaris';
-import SpeakToExpertCard from '@/components/public/SpeakToExpertCard';
 import PageFaqList from '@/components/public/PageFaqList';
 import PageHero from '@/components/public/PageHero';
 import {
@@ -222,9 +221,6 @@ export default function CategoryPageContent({
             </p>
           ) : null}
           <PageFaqList faqs={faqs} tone="light" className="mt-10" />
-          <div className="mt-8 max-w-sm">
-            <SpeakToExpertCard variant="country" countryName={countryTitle} />
-          </div>
         </div>
       </section>
 

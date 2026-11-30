@@ -39,16 +39,20 @@ export default function robots(): MetadataRoute.Robots {
       },
       {
         userAgent: 'Googlebot',
-        allow: ['/', '/destinations', '/tours', '/parks', '/accommodations', '/explore', '/safari-updates', '/cms-media/', '/api/media/'],
+        allow: ['/', '/destinations', '/tours', '/parks', '/accommodations', '/explore', '/safari-updates', '/gallery', '/cms-media/', '/api/media/', '/api/public/sitemap'],
+        disallow: ['/admin', '/login', '/dashboard', '/payment', '/invite', '/quote'],
+      },
+      {
+        userAgent: 'Bingbot',
+        allow: ['/', '/destinations', '/tours', '/parks', '/accommodations', '/explore', '/safari-updates', '/gallery', '/cms-media/', '/api/media/', '/api/public/sitemap'],
         disallow: ['/admin', '/login', '/dashboard', '/payment', '/invite', '/quote'],
       },
     ],
-    // Primary + crash-proof fallbacks so Google always has a working map.
     sitemap: [
-      'https://etonsafaris.com/sitemap.xml',
-      'https://etonsafaris.com/api/public/sitemap',
-      'https://etonsafaris.com/sitemap-core.xml',
+      'https://www.etonsafaris.com/sitemap.xml',
+      'https://www.etonsafaris.com/api/public/sitemap',
+      'https://www.etonsafaris.com/sitemap-core.xml',
     ],
-    host: 'https://etonsafaris.com',
+    host: 'https://www.etonsafaris.com',
   };
 }

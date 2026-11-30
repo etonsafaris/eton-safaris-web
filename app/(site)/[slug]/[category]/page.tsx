@@ -4,6 +4,7 @@ import CategoryPageContent from '@/components/public/CategoryPageContent';
 import PublicPageLoader from '@/components/public/PublicPageLoader';
 import PublicShellServer from '@/components/public/PublicShellServer';
 import { countrySlugFromLanding, resolvePublicSlug, titleFromPublicSlug } from '@/lib/cms-routes';
+import { clampPublicTitle } from '@/lib/public-title';
 import { countryHeroTitle } from '@/lib/country-landing-copy';
 import { countryHeroImage } from '@/lib/country-heroes';
 import { countryLabelFromSlug } from '@/lib/country-utils';
@@ -35,7 +36,7 @@ export function generateMetadata({ params }: PageProps) {
   }
   const countrySlug = countrySlugFromLanding(params.slug) || params.slug;
   const countryName = countryLabelFromSlug(countrySlug) || titleFromPublicSlug(countrySlug);
-  return { title: `${titleFromPublicSlug(params.category)} in ${countryName}` };
+  return { title: { absolute: clampPublicTitle(`${titleFromPublicSlug(params.category)} in ${countryName}`) } };
 }
 
 async function CategoryReady({ countrySlug, categorySlug }: { countrySlug: string; categorySlug: string }) {

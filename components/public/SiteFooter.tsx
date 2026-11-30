@@ -117,7 +117,7 @@ export default function SiteFooter({ initialHome = null }: { initialHome?: HomeP
               href="/request-a-quote"
               className="mt-4 inline-flex rounded-full bg-[#e6b325] px-4 py-2 text-sm font-semibold text-[#1c1915] hover:bg-[#f0c84a]"
             >
-              Get in Touch
+              Request a quote
             </Link>
           </div>
         </div>

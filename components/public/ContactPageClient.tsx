@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { Clock, Mail, MapPin, Phone } from 'lucide-react';
 import PublicShellServer from '@/components/public/PublicShellServer';
-import SpeakToExpertCard from '@/components/public/SpeakToExpertCard';
 import PublicContactLines from '@/components/public/PublicContactLines';
 import SocialBrandIcon from '@/components/public/SocialBrandIcon';
 import { useHomePageContent } from '@/components/public/useHomePageContent';
@@ -128,8 +127,7 @@ export default function ContactPageClient({ heroImage = '' }: { heroImage?: stri
             </div>
           </div>
           <div className="m-2.5 w-full lg:w-[30%]">
-            <SpeakToExpertCard variant="country" showEnquiry={false} />
-            <div className="mt-2.5 bg-white px-5 pb-10 pt-5 text-center shadow-sm">
+            <div className="bg-white px-5 pb-10 pt-5 text-center shadow-sm">
               <h5 className="text-xl font-medium text-black/80">Payment Portal</h5>
               <a
                 href="/payment"

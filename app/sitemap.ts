@@ -23,10 +23,10 @@ import { isNextProductionBuild } from '@/lib/build-phase';
 /** Never block Google or the public site — sitemap must always return 200 quickly. */
 export const dynamic = 'force-dynamic';
 export const revalidate = 3600;
-export const maxDuration = 15;
+export const maxDuration = 60;
 
-const SITEMAP_QUERY_MS = 2500;
-const SITEMAP_TOTAL_MS = 4000;
+const SITEMAP_QUERY_MS = 12000;
+const SITEMAP_TOTAL_MS = 45000;
 const TOUR_SITEMAP_LIMIT = 8000;
 const CATALOG_SITEMAP_LIMIT = 3000;
 
@@ -125,7 +125,7 @@ async function fetchCatalog(tables: string | string[], extraSelect = '', limit =
   const extras = extraSelect ? `, ${extraSelect}` : '';
   for (const table of Array.isArray(tables) ? tables : [tables]) {
     const full = await sitemapQuery(
-      `SELECT ${SLUG_SELECT}, ${DATE_SELECT}, robots_index, status, published, is_published, post_type${extras}
+      `SELECT ${SLUG_SELECT}, ${DATE_SELECT}, status, published, is_published, post_type${extras}
 FROM ${table}
 WHERE COALESCE(NULLIF(TRIM(seo_slug::text), ''), NULLIF(TRIM(slug::text), '')) IS NOT NULL
 LIMIT ${limit}`

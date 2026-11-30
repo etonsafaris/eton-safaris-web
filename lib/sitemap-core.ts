@@ -18,7 +18,7 @@ export function sitemapEntry(
     };
   } catch {
     return {
-      url: `https://etonsafaris.com${path || '/'}`,
+      url: `https://www.etonsafaris.com${path || '/'}`,
       lastModified: new Date(),
       changeFrequency,
       priority,

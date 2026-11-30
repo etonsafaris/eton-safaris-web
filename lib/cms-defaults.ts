@@ -1,4 +1,5 @@
 import { NAV_COUNTRIES, OTHER_DESTINATIONS, SITE } from '@/lib/collections';
+import { clampPublicTitle } from '@/lib/public-title';
 import { COUNTRY_ARTICLE_HTML, COUNTRY_HERO_TITLES } from '@/lib/country-landing-copy';
 import { ABOUT_DESTINATION_CHIPS } from '@/lib/destination-chips';
 import { landingSlugForCountry } from '@/lib/cms-routes';
@@ -42,10 +43,8 @@ export type DefaultLandingPage = {
   focus_keyphrase: string;
 };
 
-const BRAND_TITLE_SUFFIX = `${SITE.name}, Tour, Travel, Hotel Booking, Uganda`;
-
 function seoTitle(pageTitle: string) {
-  return `${pageTitle} - ${BRAND_TITLE_SUFFIX}`;
+  return clampPublicTitle(pageTitle);
 }
 
 const ABOUT_WHO = `<p>Eton Safaris is the Wakiso desk that draws private routes for people who would rather skip a catalogue itinerary. The company is licensed in Uganda. One planner holds the vehicle, the guide, the lodge, and the permit, and stays reachable until the group is home.</p>`;

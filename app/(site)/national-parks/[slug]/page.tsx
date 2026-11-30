@@ -2,7 +2,6 @@
 export const revalidate = 900;
 export {
   default,
-  generateMetadata,
   generateStaticParams,
   dynamicParams,
 } from '../../parks/[slug]/page';

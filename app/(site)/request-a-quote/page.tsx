@@ -4,7 +4,6 @@ import { Suspense } from 'react';
 import { Clock, MapPin } from 'lucide-react';
 import PublicShellServer from '@/components/public/PublicShellServer';
 import QuoteRequestForm from '@/components/public/QuoteRequestForm';
-import SpeakToExpertCard from '@/components/public/SpeakToExpertCard';
 import PublicContactLines from '@/components/public/PublicContactLines';
 import { SITE } from '@/lib/collections';
 import { useHomePageContent } from '@/components/public/useHomePageContent';
@@ -42,7 +41,6 @@ export default function RequestQuotePage() {
             </Suspense>
           </div>
           <div className="m-2.5 w-full space-y-2.5 lg:w-[32%]">
-            <SpeakToExpertCard variant="country" showEnquiry={false} />
             <div className="bg-white p-5 shadow-sm">
               <div className="flex gap-2 pb-4">
                 <Clock className="h-[26px] w-[26px] shrink-0 text-[#f15d30]" />

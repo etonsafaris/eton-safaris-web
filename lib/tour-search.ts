@@ -11,6 +11,7 @@ import {
 } from '@/lib/data';
 import { matchesCategoryValue } from '@/lib/country-utils';
 import { publicCardImageSrc } from '@/lib/public-image';
+import { durationBounds, tourLengthDays } from '@/lib/tour-length';
 import type { RecordRow } from '@/lib/types';
 
 function tokens(value: string): string[] {
@@ -81,16 +82,12 @@ export function scoreTourMatch(tour: RecordRow, query: string): number {
   return partial ? 20 + (partial / queryTokens.length) * 20 : 0;
 }
 
-function durationMatches(days: number, range: string): boolean {
-  if (!range) return true;
-  if (!days) return true;
-  if (range === '1-3') return days >= 1 && days <= 3;
-  if (range === '1-5') return days >= 1 && days <= 5;
-  if (range === '4-7') return days >= 4 && days <= 7;
-  if (range === '6-9') return days >= 6 && days <= 9;
-  if (range === '8-14' || range === '10-14') return days >= (range === '10-14' ? 10 : 8) && days <= 14;
-  if (range === '15+' || range === '15-99') return days >= 15;
-  return true;
+function durationMatches(record: RecordRow, range: string): boolean {
+  const bounds = durationBounds(range);
+  if (!bounds) return true;
+  const days = tourLengthDays(record);
+  if (!days) return false;
+  return days >= bounds.min && days <= bounds.max;
 }
 
 export function searchPublishedTours(
@@ -113,7 +110,7 @@ export function searchPublishedTours(
       if (cat && !matchesCategoryValue(tour, category) && !matchesCategoryValue(tour, cat)) {
         return false;
       }
-      if (!durationMatches(pickNumber(tour, ['duration_days', 'days', 'duration']), duration)) return false;
+      if (!durationMatches(tour, duration)) return false;
       if (!query.trim()) return true;
       return scoreTourMatch(tour, query) > 0;
     })

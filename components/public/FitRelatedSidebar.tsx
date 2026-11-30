@@ -43,7 +43,7 @@ export default function FitRelatedSidebar({
       }
 
       const articleHeight = article.getBoundingClientRect().height;
-      const expertReserve = 280; // SpeakToExpertCard + gap below the list
+      const expertReserve = 0;
       const available = Math.max(160, articleHeight - expertReserve);
 
       const titleEl = probe.querySelector('[data-fit-title]') as HTMLElement | null;

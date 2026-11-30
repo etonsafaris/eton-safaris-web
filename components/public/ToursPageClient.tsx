@@ -79,21 +79,22 @@ export default function ToursPageClient({
   }, initialTours.length > 0);
 
   useEffect(() => {
-    const filteredSearch = Boolean(q || (destination && destination !== 'All destinations') || category);
+    const filteredSearch = Boolean(q || (destination && destination !== 'All destinations') || category || days);
     if (!filteredSearch) return undefined;
     let cancelled = false;
     void searchTours({
       query: q,
       country: destination,
       category,
-      limit: 48,
+      days,
+      limit: 200,
     }).then((rows) => {
       if (!cancelled) setTours(rows);
     });
     return () => {
       cancelled = true;
     };
-  }, [q, destination, category]);
+  }, [q, destination, category, days]);
 
   const destinationOptions = useMemo(() => publicDestinationNames(mergePublicDestinations(countries)), [countries]);
 
