@@ -72,9 +72,6 @@ export const metadata: Metadata = {
   ...(process.env.GOOGLE_SITE_VERIFICATION
     ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } }
     : {}),
-  alternates: {
-    canonical: '/',
-  },
   other: {
     'mobile-web-app-capable': 'yes',
   },

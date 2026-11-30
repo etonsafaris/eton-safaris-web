@@ -5,13 +5,12 @@ import ResponsiveImage from '@/components/public/ResponsiveImage';
 import {
   formatPublishedDate,
   getRecordImage,
-  getRecordTitle,
   pickNumber,
   pickString,
   publicRecordSlug,
-  recordCardBlurb,
 } from '@/lib/data';
 import { stripPublicMoney } from '@/lib/public-money';
+import { publicTourBlurb, publicTourHeading } from '@/lib/public-seo-copy';
 import type { RecordRow } from '@/lib/types';
 
 export default function TourCard({
@@ -41,7 +40,7 @@ export default function TourCard({
   const days = pickNumber(tour, ['duration_days', 'days', 'duration']);
   const nights = days > 0 ? Math.max(days - 1, 0) : 0;
   const image = getRecordImage(tour);
-  const tourTitle = getRecordTitle(tour);
+  const tourTitle = publicTourHeading(tour);
   const country = pickString(tour, ['country']);
   const quoteParams = new URLSearchParams({ tour: tourTitle });
   if (country) quoteParams.set('destination', country);
@@ -86,7 +85,7 @@ export default function TourCard({
             </p>
           ) : null}
           <p className="mt-2 line-clamp-2 public-article-body text-[13px] leading-relaxed text-[#555]">
-            {stripPublicMoney(recordCardBlurb(tour))}
+            {stripPublicMoney(publicTourBlurb(tour))}
           </p>
         </Link>
         <div className="mt-auto flex items-end justify-between gap-2 pt-4">

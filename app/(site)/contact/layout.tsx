@@ -16,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
       title: values.seo_title || (row && getRecordTitle(row)) || seeded?.seo_title || 'Contact Us',
       description:
         values.meta_description || (row && pickString(row, ['excerpt', 'meta_description'])) || seeded?.meta_description,
-      path: '/contact-us',
+      path: '/contact',
       image: (row && getRecordImage(row)) || seeded?.image_url,
     });
   } catch (error) {

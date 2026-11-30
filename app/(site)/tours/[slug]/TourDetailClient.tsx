@@ -23,6 +23,7 @@ import {
 } from '@/lib/data';
 import { useEnsurePublishedAt } from '@/lib/use-ensure-published-at';
 import { destinationPublicPath, titleFromPublicSlug } from '@/lib/cms-routes';
+import { isWeakPublicDescription, publicTourHeading, readableTourName, tourMetaDescription } from '@/lib/public-seo-copy';
 import { triggerNotFound } from '@/lib/client-not-found';
 import { publicBodyHtml } from '@/lib/embedded-content';
 import PublicHtml from '@/components/public/PublicHtml';
@@ -43,6 +44,16 @@ import { useCmsLive } from '@/lib/cms-live';
 import PageFaqList from '@/components/public/PageFaqList';
 import { bestFaqsFor, limitFaqs } from '@/lib/best-faqs';
 import { parseCmsPageExtras } from '@/lib/cms-page-model';
+
+function tourOverviewHtml(tour: RecordRow): string {
+  const stored = visibleRecordHtml(tour, ['description', 'content', 'excerpt']) || '';
+  const intro = `<p>${tourMetaDescription(tour)}</p>`;
+  if (!stored || isWeakPublicDescription(stored)) {
+    const plain = stored.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    return plain.length > 400 ? `${intro}${stored}` : intro;
+  }
+  return stored;
+}
 
 export default function TourDetailClient({
   embedded = false,
@@ -257,7 +268,7 @@ export default function TourDetailClient({
   if (!tour) {
     return (
       <DetailPageShell embedded={embedded}>
-        <PageHero variant="tour" title={titleFromPublicSlug(slug)} image={initialHeroImage || undefined} />
+        <PageHero variant="tour" title={readableTourName(titleFromPublicSlug(slug))} image={initialHeroImage || undefined} />
         {ready ? (
           <p className="px-4 py-10 text-center text-gray-500">
             This tour could not be loaded right now. Refresh the page or browse all tours.
@@ -271,7 +282,7 @@ export default function TourDetailClient({
     <DetailPageShell embedded={embedded}>
       <PageHero
         variant="tour"
-        title={getRecordTitle(tour)}
+        title={publicTourHeading(tour)}
         image={getRecordImage(tour) || initialHeroImage || undefined}
         backHref={countrySlug ? destinationPublicPath(countrySlug) : '/'}
         backLabel={countryName ? `Back to ${countryName}` : 'Back to Home'}
@@ -302,13 +313,13 @@ export default function TourDetailClient({
             </h2>
             {pickStoredString(tour, ['description_title']) ? (
               <h2 className="content-subheading">
-                {pickStoredString(tour, ['description_title'])}
+                {readableTourName(pickStoredString(tour, ['description_title']))}
               </h2>
             ) : null}
             <PublicHtml
               className="public-prose max-w-none text-black"
               style={{ fontFamily: 'system-ui, -apple-system, Roboto, "Helvetica Neue", sans-serif', textAlign: 'justify' }}
-              html={publicBodyHtml(visibleRecordHtml(tour, ['description', 'content', 'excerpt']))}
+              html={publicBodyHtml(tourOverviewHtml(tour))}
             />
 
             {(highlights?.length || 0) > 0 && (

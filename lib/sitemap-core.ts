@@ -37,7 +37,7 @@ export function coreSitemapEntries(now = new Date()): MetadataRoute.Sitemap {
     sitemapEntry('/gallery', now, 0.6),
     sitemapEntry('/safari-updates/rss.xml', now, 0.4, 'daily'),
     sitemapEntry('/community-support', now, 0.8),
-    sitemapEntry('/contact-us', now, 0.8),
+    sitemapEntry('/contact', now, 0.8),
     sitemapEntry('/request-a-quote', now, 0.9),
     sitemapEntry('/destinations', now, 0.7),
     ...CORE_PAGE_SLUGS.map((slug) => sitemapEntry(`/${slug}`, now, slug === 'about-us' ? 0.9 : 0.8)),

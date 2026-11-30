@@ -7,6 +7,7 @@ import { loadToursPageData } from '@/lib/load-public';
 import { preloadPublicHero } from '@/lib/preload-public-hero';
 import { rethrowDynamicServerError } from '@/lib/safe-public-load';
 import type { RecordRow } from '@/lib/types';
+import { publicCanonicalUrl } from '@/lib/seo-canonical';
 import { Metadata } from 'next';
 
 const PAGE_SIZE = 24;
@@ -18,13 +19,13 @@ export const metadata: Metadata = {
   title: 'Safari Tours',
   description: 'Browse our complete collection of gorilla trekking and wildlife safari tours across Uganda, Kenya, Tanzania, and Rwanda. Find your perfect African adventure.',
   alternates: {
-    canonical: 'https://etonsafaris.com/tours',
+    canonical: publicCanonicalUrl('/tours'),
   },
   openGraph: {
     title: 'Safari Tours | Eton Safaris',
     description:
       'Browse gorilla trekking and wildlife safari tours across Uganda, Kenya, Tanzania, and Rwanda.',
-    url: 'https://etonsafaris.com/tours',
+    url: publicCanonicalUrl('/tours'),
     type: 'website',
   },
   twitter: {

@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next';
+import { unstable_cache } from 'next/cache';
 import { destinationPublicPath } from '@/lib/cms-routes';
 import { NAV_COUNTRIES, OTHER_DESTINATIONS } from '@/lib/collections';
 import { categoryMatchesCountry, countryCategoryPath, canonicalCountrySlug } from '@/lib/country-utils';
@@ -25,8 +26,8 @@ export const dynamic = 'force-dynamic';
 export const revalidate = 3600;
 export const maxDuration = 60;
 
-const SITEMAP_QUERY_MS = 12000;
-const SITEMAP_TOTAL_MS = 45000;
+const SITEMAP_QUERY_MS = 8000;
+const SITEMAP_TOTAL_MS = 50000;
 const TOUR_SITEMAP_LIMIT = 8000;
 const CATALOG_SITEMAP_LIMIT = 3000;
 
@@ -122,11 +123,9 @@ async function fetchCatalog(tables: string | string[], extraSelect = '', limit =
   const extras = extraSelect ? `, ${extraSelect}` : '';
   for (const table of Array.isArray(tables) ? tables : [tables]) {
     const attempts = [
-      `SELECT slug, seo_slug, updated_date, created_date, post_type, status${extras} FROM ${table} LIMIT ${limit}`,
       `SELECT slug, seo_slug, updated_date, created_date${extras} FROM ${table} LIMIT ${limit}`,
-      `SELECT slug, seo_slug${extras} FROM ${table} LIMIT ${limit}`,
-      `SELECT seo_slug AS slug, seo_slug FROM ${table} LIMIT ${limit}`,
-      `SELECT slug FROM ${table} LIMIT ${limit}`,
+      `SELECT seo_slug AS slug, seo_slug${extras} FROM ${table} LIMIT ${limit}`,
+      `SELECT slug${extras} FROM ${table} LIMIT ${limit}`,
     ];
     for (const sql of attempts) {
       const rows = await sitemapQuery(sql);
@@ -216,17 +215,30 @@ async function buildSitemapLive(): Promise<MetadataRoute.Sitemap> {
  * Automated sitemap for Google. Queries Aiven for every public slug.
  * Timed fallbacks keep this from 500ing or stalling the public site.
  */
+const cachedSitemap = unstable_cache(
+  async () => {
+    const entries = await buildSitemapLive();
+    return entries.map((item) => ({
+      ...item,
+      lastModified:
+        item.lastModified instanceof Date ? item.lastModified.toISOString() : item.lastModified,
+    }));
+  },
+  ['public-sitemap-v3'],
+  { revalidate: 3600 }
+);
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const core = coreSitemapEntries();
   if (isNextProductionBuild()) return core;
 
   try {
-    const full = await withBudget(buildSitemapLive(), SITEMAP_TOTAL_MS, core);
+    const full = await withBudget(cachedSitemap(), SITEMAP_TOTAL_MS, core);
     return Array.isArray(full) && full.length ? full : core;
   } catch (error) {
     console.error('Sitemap compilation fallback activated:', error);
     return core?.length
       ? core
-      : [{ url: 'https://etonsafaris.com', lastModified: new Date(), changeFrequency: 'daily', priority: 1 }];
+      : [{ url: 'https://www.etonsafaris.com', lastModified: new Date(), changeFrequency: 'daily', priority: 1 }];
   }
 }

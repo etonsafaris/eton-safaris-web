@@ -121,6 +121,9 @@ export default function PublicCmsSlugPage({ params }: PageProps) {
   if (resolved?.kind === 'country') {
     permanentRedirect(destinationPublicPath(resolved.countrySlug || resolved.canonical));
   }
+  if (resolved?.canonical === 'contact-us') {
+    permanentRedirect('/contact');
+  }
   if (!resolved) {
     return (
       <PublicShellServer>

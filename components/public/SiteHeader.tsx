@@ -129,7 +129,7 @@ export default function SiteHeader() {
           </nav>
 
           <div className="flex items-center gap-2">
-            <Link href="/contact-us" className="site-header-gold hidden lg:inline-flex">
+            <Link href="/contact" className="site-header-gold hidden lg:inline-flex">
               {PUBLIC_SITE_LABELS.getInTouch}
             </Link>
             <button
@@ -150,7 +150,7 @@ export default function SiteHeader() {
           <Link href="/safari-updates" className="shrink-0">{PUBLIC_SITE_LABELS.blogPosts}</Link>
           <Link href="/gallery" className="shrink-0">Gallery</Link>
           <Link href="/community" className="shrink-0">Community</Link>
-          <Link href="/contact-us" className="shrink-0">{PUBLIC_SITE_LABELS.getInTouch}</Link>
+          <Link href="/contact" className="shrink-0">{PUBLIC_SITE_LABELS.getInTouch}</Link>
         </nav>
 
         {open ? (
@@ -192,7 +192,7 @@ export default function SiteHeader() {
             <Link href="/community" className="block py-2" onClick={() => setOpen(false)}>
               Community
             </Link>
-            <Link href="/contact-us" className="block py-2" onClick={() => setOpen(false)}>
+            <Link href="/contact" className="block py-2" onClick={() => setOpen(false)}>
               {PUBLIC_SITE_LABELS.getInTouch}
             </Link>
           </div>

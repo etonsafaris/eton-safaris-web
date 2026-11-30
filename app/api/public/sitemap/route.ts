@@ -26,10 +26,10 @@ export async function GET() {
     console.error('[sitemap-api] unexpected failure:', error);
     const fallback = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://etonsafaris.com/</loc><priority>1.0</priority></url>
-  <url><loc>https://etonsafaris.com/destinations</loc><priority>0.9</priority></url>
-  <url><loc>https://etonsafaris.com/tours</loc><priority>0.9</priority></url>
-  <url><loc>https://etonsafaris.com/contact-us</loc><priority>0.8</priority></url>
+  <url><loc>https://www.etonsafaris.com/</loc><priority>1.0</priority></url>
+  <url><loc>https://www.etonsafaris.com/destinations</loc><priority>0.9</priority></url>
+  <url><loc>https://www.etonsafaris.com/tours</loc><priority>0.9</priority></url>
+  <url><loc>https://www.etonsafaris.com/contact</loc><priority>0.8</priority></url>
 </urlset>
 `;
     return new NextResponse(fallback, {

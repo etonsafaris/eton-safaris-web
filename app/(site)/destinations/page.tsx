@@ -10,6 +10,7 @@ import { loadDestinationsIndexCountries } from '@/lib/load-public';
 import { preloadPublicHero } from '@/lib/preload-public-hero';
 import { destinationListingRows } from '@/lib/public-destinations';
 import { rethrowDynamicServerError } from '@/lib/safe-public-load';
+import { publicCanonicalUrl } from '@/lib/seo-canonical';
 import { Metadata } from 'next';
 
 export { revalidate } from '@/lib/public-page-config';
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
   title: 'Safari Destinations | Eton Safaris',
   description: 'Explore our African safari destinations including Uganda, Kenya, Tanzania, and Rwanda. Discover gorilla trekking, wildlife, and cultural experiences.',
   alternates: {
-    canonical: 'https://etonsafaris.com/destinations',
+    canonical: publicCanonicalUrl('/destinations'),
   },
 };
 

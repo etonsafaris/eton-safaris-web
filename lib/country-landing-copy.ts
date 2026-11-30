@@ -1,3 +1,5 @@
+import { isWeakPublicDescription } from '@/lib/public-seo-copy';
+
 export const COUNTRY_SPECIALISTS_LINE =
   'Our specialists can help you plan your trip, individually focusing on your tastes and interests, to the destinations below.';
 
@@ -66,10 +68,11 @@ export function countryHeroTitle(slug: string, fallbackName: string) {
 
 /** Search snippet that leads with the country headline, not a tour card. */
 export function countryMetaDescription(slug: string, fallbackName: string) {
-  const headline = countryHeroTitle(slug, fallbackName);
+  const name = fallbackName;
+  const clean = `Plan ${name} gorilla trekking and wildlife safaris with Eton Safaris. Private routes, park time, and lodges matched to your dates.`;
   const article = countryArticleHtml(slug).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-  const text = article ? `${headline}. ${article}` : `${headline} with Eton Safaris.`;
-  return text.length > 160 ? `${text.slice(0, 157).trim()}…` : text;
+  if (!article || isWeakPublicDescription(article)) return clean;
+  return article.length > 160 ? `${article.slice(0, 157).trim()}…` : article;
 }
 
 export function countryArticleHtml(slug: string) {
