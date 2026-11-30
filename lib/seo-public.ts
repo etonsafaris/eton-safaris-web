@@ -18,13 +18,6 @@ import {
 } from '@/lib/public-indexing';
 import { parseCmsPageExtras } from '@/lib/cms-page-model';
 import { clampPublicTitle } from '@/lib/public-title';
-import {
-  isStuffedTourLabel,
-  isWeakPublicDescription,
-  polishPublicDescription,
-  shortTourTitle,
-  tourMetaDescription,
-} from '@/lib/public-seo-copy';
 import { rethrowDynamicServerError } from '@/lib/safe-public-load';
 import { landingConversionCopy } from '@/lib/landing-page-copy';
 import { mergeFaqs } from '@/lib/default-faqs';
@@ -56,8 +49,7 @@ function safeCanonical(values: SeoValues, path: string) {
       : raw.startsWith('/')
         ? absoluteUrl(raw)
         : pageUrl;
-    const samePath = pathnameOf(resolved) === pathnameOf(pageUrl) ? resolved : pageUrl;
-    return samePath.replace(/:\/\/etonsafaris\.com/i, '://www.etonsafaris.com');
+    return pathnameOf(resolved) === pathnameOf(pageUrl) ? resolved : pageUrl;
   } catch {
     return pageUrl;
   }
@@ -77,16 +69,12 @@ export function metadataFromSeo(
     image?: string;
   }
 ): Metadata {
-  const rawTitle = values.seo_title || options.title || SITE.name;
-  const title = clampPublicTitle(isStuffedTourLabel(rawTitle) ? shortTourTitle(rawTitle) : rawTitle);
-  const description = polishPublicDescription(
-    values.meta_description,
-    options.description || SITE.about.slice(0, 155)
-  );
+  const title = clampPublicTitle(values.seo_title || options.title || SITE.name);
+  const description = values.meta_description || options.description || SITE.about.slice(0, 155);
   const image = safeImageUrl(values.social_image_url || options.image || SITE_LOGO);
   const canonical = safeCanonical(values, options.path);
   const ogTitle = clampPublicTitle(values.og_title || title);
-  const ogDescription = polishPublicDescription(values.og_description, description);
+  const ogDescription = values.og_description || description;
   const privatePath = isPrivateSeoPath(options.path);
   const index = !privatePath && values.robots_index !== false;
   const follow = !privatePath && values.robots_follow !== false;
@@ -275,23 +263,16 @@ export async function publicRecordMetadata(
     }
     const baseTitle = values.seo_title || getRecordTitle(record);
     const parkName = table === 'accommodations' ? stayParkLabel(record as RecordRow) : '';
-    const title = isStuffedTourLabel(baseTitle)
-      ? shortTourTitle(baseTitle)
-      : parkName && !baseTitle.toLowerCase().includes(parkName.toLowerCase())
+    const title =
+      parkName && !baseTitle.toLowerCase().includes(parkName.toLowerCase())
         ? `${baseTitle} | ${parkName}`
         : baseTitle;
     const plain =
       values.meta_description ||
       pickString(record, ['excerpt', 'description', 'content']).replace(/<[^>]+>/g, ' ').trim();
-    if (isWeakPublicDescription(values.meta_description)) values.meta_description = '';
-    if (isWeakPublicDescription(values.og_description)) values.og_description = '';
-    if (isStuffedTourLabel(values.seo_title)) values.seo_title = shortTourTitle(values.seo_title);
     const country = pickString(record, ['country']);
-    const composed =
-      options.contentType === 'tour'
-        ? tourMetaDescription(record as RecordRow)
-        : [plain, parkName ? `Near ${parkName}` : '', country ? `in ${country}` : ''].filter(Boolean).join(' · ');
-    const description = isWeakPublicDescription(plain) ? composed : plain;
+    const descriptionParts = [plain, parkName ? `Near ${parkName}` : '', country ? `in ${country}` : ''].filter(Boolean);
+    const description = descriptionParts.join(' · ').slice(0, 160);
     return metadataFromSeo(values, {
       title,
       description,

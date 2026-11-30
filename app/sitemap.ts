@@ -25,8 +25,8 @@ export const dynamic = 'force-dynamic';
 export const revalidate = 3600;
 export const maxDuration = 60;
 
-const SITEMAP_QUERY_MS = 8000;
-const SITEMAP_TOTAL_MS = 50000;
+const SITEMAP_QUERY_MS = 12000;
+const SITEMAP_TOTAL_MS = 45000;
 const TOUR_SITEMAP_LIMIT = 8000;
 const CATALOG_SITEMAP_LIMIT = 3000;
 
@@ -122,9 +122,11 @@ async function fetchCatalog(tables: string | string[], extraSelect = '', limit =
   const extras = extraSelect ? `, ${extraSelect}` : '';
   for (const table of Array.isArray(tables) ? tables : [tables]) {
     const attempts = [
+      `SELECT slug, seo_slug, updated_date, created_date, post_type, status${extras} FROM ${table} LIMIT ${limit}`,
       `SELECT slug, seo_slug, updated_date, created_date${extras} FROM ${table} LIMIT ${limit}`,
-      `SELECT seo_slug AS slug, seo_slug${extras} FROM ${table} LIMIT ${limit}`,
-      `SELECT slug${extras} FROM ${table} LIMIT ${limit}`,
+      `SELECT slug, seo_slug${extras} FROM ${table} LIMIT ${limit}`,
+      `SELECT seo_slug AS slug, seo_slug FROM ${table} LIMIT ${limit}`,
+      `SELECT slug FROM ${table} LIMIT ${limit}`,
     ];
     for (const sql of attempts) {
       const rows = await sitemapQuery(sql);
@@ -225,6 +227,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.error('Sitemap compilation fallback activated:', error);
     return core?.length
       ? core
-      : [{ url: 'https://www.etonsafaris.com', lastModified: new Date(), changeFrequency: 'daily', priority: 1 }];
+      : [{ url: 'https://etonsafaris.com', lastModified: new Date(), changeFrequency: 'daily', priority: 1 }];
   }
 }

@@ -6,7 +6,6 @@ import PublicShellServer from '@/components/public/PublicShellServer';
 import type { Metadata } from 'next';
 import { countrySlugFromLanding, resolvePublicSlug, titleFromPublicSlug } from '@/lib/cms-routes';
 import { countryLabelFromSlug } from '@/lib/country-utils';
-import { categorySeoTitle } from '@/lib/public-seo-copy';
 import { clampPublicTitle } from '@/lib/public-title';
 import { publicCanonicalUrl } from '@/lib/seo-canonical';
 import { countryHeroTitle } from '@/lib/country-landing-copy';
@@ -39,7 +38,10 @@ export function generateMetadata({ params }: PageProps): Metadata {
   }
   const countrySlug = countrySlugFromLanding(params.slug) || params.slug;
   const countryName = countryLabelFromSlug(countrySlug) || titleFromPublicSlug(countrySlug);
-  const title = clampPublicTitle(categorySeoTitle(titleFromPublicSlug(params.category), countryName));
+  const rawName = titleFromPublicSlug(params.category);
+  const title = clampPublicTitle(
+    rawName.toLowerCase().includes(countryName.toLowerCase()) ? rawName : `${rawName} Safaris in ${countryName}`
+  );
   const description = `${title.replace(/\s+\|\s+Eton Safaris$/, '')} with Eton Safaris in ${countryName}. Routes, park time, and stays arranged around your travel dates.`.slice(0, 160);
   const canonical = publicCanonicalUrl(`/${params.slug}/${params.category}`);
   return {
