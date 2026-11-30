@@ -1,5 +1,3 @@
-import { isWeakPublicDescription } from '@/lib/public-seo-copy';
-
 export const COUNTRY_SPECIALISTS_LINE =
   'Our specialists can help you plan your trip, individually focusing on your tastes and interests, to the destinations below.';
 
@@ -67,11 +65,22 @@ export function countryHeroTitle(slug: string, fallbackName: string) {
 }
 
 /** Search snippet that leads with the country headline, not a tour card. */
+function repeatsPhrase(text: string): boolean {
+  const words = text.toLowerCase().split(' ').filter(Boolean);
+  const seen = new Set<string>();
+  for (let i = 0; i < words.length - 2; i += 1) {
+    const gram = words.slice(i, i + 3).join(' ');
+    if (seen.has(gram)) return true;
+    seen.add(gram);
+  }
+  return false;
+}
+
 export function countryMetaDescription(slug: string, fallbackName: string) {
   const name = fallbackName;
   const clean = `Plan ${name} gorilla trekking and wildlife safaris with Eton Safaris. Private routes, park time, and lodges matched to your dates.`;
   const article = countryArticleHtml(slug).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-  if (!article || isWeakPublicDescription(article)) return clean;
+  if (!article || repeatsPhrase(article)) return clean;
   return article.length > 160 ? `${article.slice(0, 157).trim()}…` : article;
 }
 

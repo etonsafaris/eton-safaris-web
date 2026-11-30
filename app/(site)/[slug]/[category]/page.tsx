@@ -5,11 +5,10 @@ import PublicPageLoader from '@/components/public/PublicPageLoader';
 import PublicShellServer from '@/components/public/PublicShellServer';
 import type { Metadata } from 'next';
 import { countrySlugFromLanding, resolvePublicSlug, titleFromPublicSlug } from '@/lib/cms-routes';
-import { countryCategoryPath, countryLabelFromSlug } from '@/lib/country-utils';
-import { getRecordTitle, pickString } from '@/lib/data';
-import { categorySeoTitle, isWeakPublicDescription, polishPublicDescription } from '@/lib/public-seo-copy';
-import { metadataFromSeo } from '@/lib/seo-public';
-import { seoValuesFromRecord } from '@/lib/seo';
+import { countryLabelFromSlug } from '@/lib/country-utils';
+import { categorySeoTitle } from '@/lib/public-seo-copy';
+import { clampPublicTitle } from '@/lib/public-title';
+import { publicCanonicalUrl } from '@/lib/seo-canonical';
 import { countryHeroTitle } from '@/lib/country-landing-copy';
 import { countryHeroImage } from '@/lib/country-heroes';
 import { resolveCountryCategoryCardImage } from '@/lib/category-display-image';
@@ -34,35 +33,22 @@ function isReservedPublicSlug(slug: string): boolean {
   return slug.toLowerCase() === 'api';
 }
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+export function generateMetadata({ params }: PageProps): Metadata {
   if (isReservedPublicSlug(params.slug)) {
     return { title: 'Eton Safaris', robots: { index: false, follow: false } };
   }
   const countrySlug = countrySlugFromLanding(params.slug) || params.slug;
   const countryName = countryLabelFromSlug(countrySlug) || titleFromPublicSlug(countrySlug);
-  let category: RecordRow | null = null;
-  try {
-    const loaded = await loadCategoryPageData(countrySlug, params.category);
-    category = loaded.category;
-  } catch {
-    category = null;
-  }
-  const rawName = category ? getRecordTitle(category) : titleFromPublicSlug(params.category);
-  const title = categorySeoTitle(rawName, countryName);
-  const stored = category
-    ? pickString(category, ['meta_description', 'excerpt', 'description']).replace(/<[^>]+>/g, ' ')
-    : '';
-  const fallback = `${title} with Eton Safaris in ${countryName}. Routes, park time, and stays arranged around your travel dates.`;
-  const description = polishPublicDescription(isWeakPublicDescription(stored) ? '' : stored, fallback);
-  const path = category
-    ? countryCategoryPath(countrySlug, category)
-    : `/${params.slug}/${params.category}`;
-  const values = seoValuesFromRecord((category || {}) as Record<string, unknown>);
-  values.meta_description = description;
-  values.og_description = description;
-  values.seo_title = title;
-  values.canonical_url = '';
-  return metadataFromSeo(values, { title, description, path });
+  const title = clampPublicTitle(categorySeoTitle(titleFromPublicSlug(params.category), countryName));
+  const description = `${title.replace(/\s+\|\s+Eton Safaris$/, '')} with Eton Safaris in ${countryName}. Routes, park time, and stays arranged around your travel dates.`.slice(0, 160);
+  const canonical = publicCanonicalUrl(`/${params.slug}/${params.category}`);
+  return {
+    title: { absolute: title },
+    description,
+    robots: { index: true, follow: true },
+    alternates: { canonical },
+    openGraph: { title, description, url: canonical },
+  };
 }
 
 async function CategoryReady({ countrySlug, categorySlug }: { countrySlug: string; categorySlug: string }) {

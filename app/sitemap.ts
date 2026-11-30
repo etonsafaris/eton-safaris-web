@@ -1,5 +1,4 @@
 import type { MetadataRoute } from 'next';
-import { unstable_cache } from 'next/cache';
 import { destinationPublicPath } from '@/lib/cms-routes';
 import { NAV_COUNTRIES, OTHER_DESTINATIONS } from '@/lib/collections';
 import { categoryMatchesCountry, countryCategoryPath, canonicalCountrySlug } from '@/lib/country-utils';
@@ -215,25 +214,12 @@ async function buildSitemapLive(): Promise<MetadataRoute.Sitemap> {
  * Automated sitemap for Google. Queries Aiven for every public slug.
  * Timed fallbacks keep this from 500ing or stalling the public site.
  */
-const cachedSitemap = unstable_cache(
-  async () => {
-    const entries = await buildSitemapLive();
-    return entries.map((item) => ({
-      ...item,
-      lastModified:
-        item.lastModified instanceof Date ? item.lastModified.toISOString() : item.lastModified,
-    }));
-  },
-  ['public-sitemap-v3'],
-  { revalidate: 3600 }
-);
-
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const core = coreSitemapEntries();
   if (isNextProductionBuild()) return core;
 
   try {
-    const full = await withBudget(cachedSitemap(), SITEMAP_TOTAL_MS, core);
+    const full = await withBudget(buildSitemapLive(), SITEMAP_TOTAL_MS, core);
     return Array.isArray(full) && full.length ? full : core;
   } catch (error) {
     console.error('Sitemap compilation fallback activated:', error);
