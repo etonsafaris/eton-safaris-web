@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import Honeypot, { isSpamHoneypot } from '@/components/public/Honeypot';
 import MathCaptcha from '@/components/public/MathCaptcha';
 import { usePublicDestinations } from '@/components/public/usePublicDestinations';
+import { trackLead } from '@/lib/ads-events';
 import { submitWebsiteInquiry } from '@/lib/submit-inquiry';
 
 export default function QuoteRequestForm() {
@@ -88,6 +89,7 @@ export default function QuoteRequestForm() {
       return;
     }
 
+    trackLead('quote_request');
     setStatus(
       result.emailed
         ? 'Quote request received. Our safari specialists will reply with a tailored itinerary.'

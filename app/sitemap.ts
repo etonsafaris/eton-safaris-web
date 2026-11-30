@@ -32,9 +32,6 @@ const CATALOG_SITEMAP_LIMIT = 3000;
 
 export { coreSitemapEntries } from '@/lib/sitemap-core';
 
-const SLUG_SELECT = `COALESCE(NULLIF(TRIM(seo_slug::text), ''), NULLIF(TRIM(slug::text), '')) AS slug`;
-const DATE_SELECT = `COALESCE(updated_date, updated_at, created_date, created_at, NOW()) AS updated_at`;
-
 function withBudget<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
   return new Promise((resolve) => {
     const timer = setTimeout(() => resolve(fallback), ms);
@@ -124,29 +121,17 @@ function dedupeSitemap(items: MetadataRoute.Sitemap): MetadataRoute.Sitemap {
 async function fetchCatalog(tables: string | string[], extraSelect = '', limit = CATALOG_SITEMAP_LIMIT) {
   const extras = extraSelect ? `, ${extraSelect}` : '';
   for (const table of Array.isArray(tables) ? tables : [tables]) {
-    const full = await sitemapQuery(
-      `SELECT ${SLUG_SELECT}, ${DATE_SELECT}, status, published, is_published, post_type${extras}
-FROM ${table}
-WHERE COALESCE(NULLIF(TRIM(seo_slug::text), ''), NULLIF(TRIM(slug::text), '')) IS NOT NULL
-LIMIT ${limit}`
-    );
-    if (full.length) return full;
-
-    const bySlug = await sitemapQuery(
-      `SELECT NULLIF(TRIM(slug::text), '') AS slug, ${DATE_SELECT}
-FROM ${table}
-WHERE slug IS NOT NULL
-LIMIT ${limit}`
-    );
-    if (bySlug.length) return bySlug;
-
-    const bySeo = await sitemapQuery(
-      `SELECT NULLIF(TRIM(seo_slug::text), '') AS slug, ${DATE_SELECT}
-FROM ${table}
-WHERE seo_slug IS NOT NULL
-LIMIT ${limit}`
-    );
-    if (bySeo.length) return bySeo;
+    const attempts = [
+      `SELECT slug, seo_slug, updated_date, created_date, post_type, status${extras} FROM ${table} LIMIT ${limit}`,
+      `SELECT slug, seo_slug, updated_date, created_date${extras} FROM ${table} LIMIT ${limit}`,
+      `SELECT slug, seo_slug${extras} FROM ${table} LIMIT ${limit}`,
+      `SELECT seo_slug AS slug, seo_slug FROM ${table} LIMIT ${limit}`,
+      `SELECT slug FROM ${table} LIMIT ${limit}`,
+    ];
+    for (const sql of attempts) {
+      const rows = await sitemapQuery(sql);
+      if (rows.length) return rows;
+    }
   }
   return [];
 }

@@ -1,18 +1,20 @@
+import buildSitemap from '@/app/sitemap';
 import { coreSitemapEntries, sitemapEntriesToXml } from '@/lib/sitemap-core';
 import { NextResponse } from 'next/server';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 3600;
-export const maxDuration = 10;
+export const maxDuration = 60;
 export const runtime = 'nodejs';
 
 /**
- * Crash-proof sitemap XML for Google.
- * Always returns 200 with core URLs — never depends on a heavy DB fan-out.
+ * Full public sitemap for Google and Bing.
+ * Falls back to the core URL list if the catalog read fails.
  */
 export async function GET() {
   try {
-    const body = sitemapEntriesToXml(coreSitemapEntries());
+    const entries = await buildSitemap();
+    const body = sitemapEntriesToXml(entries?.length ? entries : coreSitemapEntries());
     return new NextResponse(body, {
       status: 200,
       headers: {

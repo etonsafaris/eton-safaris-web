@@ -7,6 +7,7 @@ import PublicContactLines from '@/components/public/PublicContactLines';
 import SocialBrandIcon from '@/components/public/SocialBrandIcon';
 import { useHomePageContent } from '@/components/public/useHomePageContent';
 import { publicEmails, publicPhones, publicSocials } from '@/lib/home-page-content';
+import { trackLead } from '@/lib/ads-events';
 import { submitWebsiteInquiry } from '@/lib/submit-inquiry';
 import Honeypot, { isSpamHoneypot } from '@/components/public/Honeypot';
 import MathCaptcha from '@/components/public/MathCaptcha';
@@ -55,6 +56,7 @@ export default function ContactPageClient({ heroImage = '' }: { heroImage?: stri
       setStatus(result.error.message);
       return;
     }
+    trackLead('contact');
     setStatus(
       result.emailed
         ? 'Inquiry received. A notification email was sent.'
