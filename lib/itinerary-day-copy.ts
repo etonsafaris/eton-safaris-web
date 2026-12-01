@@ -1,9 +1,108 @@
-/** Day labels with no database imports. Keep the activity, not the repeated park name. */
+/** Public tour wording with no database imports. Safe for client components. */
+
+const PLACE_LEAD =
+  /^((?:[\w'.-]+\s+){1,8}?(?:national\s+park|national\s+reserve|game\s+reserve|wildlife\s+reserve|forest\s+reserve|conservation\s+area|conservancy|game\s+park))\b/i;
 
 const PLACE_TAIL =
   /^(?:[\w'.-]+\s+){1,8}?(?:national\s+park|national\s+reserve|game\s+reserve|wildlife\s+reserve|forest\s+reserve|conservation\s+area|conservancy|game\s+park)\s+/i;
 
+const PLACE_IN_COPY =
+  /\b(?:in|around|toward|towards|at|through)\s+((?:[A-Z][\w'.-]*\s+){0,6}?(?:National\s+Park|National\s+Reserve|Game\s+Reserve|Wildlife\s+Reserve|Forest\s+Reserve|Conservation\s+Area|Conservancy|Game\s+Park))/;
+
+const TEMPLATE =
+  /\b(focus\s*day|search clarity|on-page|guided time in|dedicated time in|the focus shifts|focusing patiently|signature activity|for travelers seeking|usable day-by-day|scannability|conservation notes|sets the tone|privately guided departure|crafted for travelers|clear, paced safari)\b/i;
+
 const SMALL_WORDS = new Set(['a', 'an', 'and', 'of', 'the', 'to', 'via', 'for', 'in', 'on', 'at']);
+const SKIP_ACTIVITY_WORDS = new Set([
+  'morning',
+  'midday',
+  'afternoon',
+  'evening',
+  'sunrise',
+  'sunset',
+  'safari',
+  'activity',
+  'national',
+  'park',
+  'with',
+  'from',
+  'your',
+  'day',
+]);
+
+const OPENERS = [
+  'After breakfast you meet your driver-guide and set off.',
+  'You leave the lodge early, while the air is still cool.',
+  'The morning starts with a short briefing, then you head out.',
+  'Once you have eaten, the day’s outing begins.',
+  'You take a packed breakfast and start while the light is low.',
+  'After coffee at the lodge, your guide leads the morning plan.',
+  'You set out after breakfast with the day’s route already agreed.',
+  'The day begins at the lodge gate, with your guide in the lead.',
+];
+
+const CLOSERS = [
+  'You are back in good time for a shower, dinner, and overnight',
+  'The rest of the evening is quiet at the lodge after dinner and overnight',
+  'You return before dusk for dinner and overnight',
+  'There is time to rest before dinner and overnight',
+];
+
+const FILLER = new Set([
+  'price',
+  'prices',
+  'focus',
+  'across',
+  'guided',
+  'time',
+  'package',
+  'itinerary',
+  'itineraries',
+  'experience',
+  'tour',
+  'tours',
+  'safari',
+  'safaris',
+  'trip',
+  'trips',
+  'in',
+  'on',
+  'the',
+  'a',
+  'an',
+  'and',
+  'with',
+  'for',
+  'of',
+  'to',
+]);
+
+function seedFrom(parts: string[]): number {
+  let n = 2166136261;
+  const text = parts.join('|').toLowerCase();
+  for (let i = 0; i < text.length; i += 1) n = Math.imul(n ^ text.charCodeAt(i), 16777619);
+  return n >>> 0;
+}
+
+function pick<T>(list: T[], seed: number, salt: number): T {
+  return list[(seed + salt) % list.length];
+}
+
+function escapeHtml(input: string): string {
+  return input
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function plainText(input: string): string {
+  return String(input || '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
 function titleCaseActivity(input: string): string {
   const words = input.split(' ').filter(Boolean);
@@ -16,13 +115,170 @@ function titleCaseActivity(input: string): string {
     .join(' ');
 }
 
+function titleCaseWord(word: string): string {
+  if (!word) return '';
+  return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+}
+
+/** Full heading visitors should read, without the repeated filler words. */
+export function readableTourName(input: string): string {
+  const source = String(input || '').replace(/\s+/g, ' ').trim();
+  if (!source) return 'Safari';
+  const stuffed = /\b(focus|guided\s+time|prices?|across)\b/i.test(source);
+  const hyphenSlug = source.includes('-') && !source.includes(' ');
+  if (!stuffed && !hyphenSlug) return source;
+
+  let text = source.replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const day = text.match(/^(\d+)\s*day\b/i);
+  text = text.replace(/^\d+\s*day\b/i, '');
+  const seen = new Set<string>();
+  const places: string[] = [];
+  for (const word of text.split(' ')) {
+    if (!word || FILLER.has(word.toLowerCase())) continue;
+    const key = word.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    places.push(titleCaseWord(word));
+  }
+  const days = day ? `${day[1]}-Day` : '';
+  return [days, places.join(' '), 'Safari'].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+}
+
+function extractPlace(title: string, description: string): string {
+  const fromTitle = plainText(title).match(PLACE_LEAD);
+  if (fromTitle) return titleCaseActivity(fromTitle[1]);
+  const fromCopy = plainText(description).match(PLACE_IN_COPY);
+  if (fromCopy) return titleCaseActivity(fromCopy[1]);
+  return '';
+}
+
+function lodgeName(day: { accommodationPlan?: string; accommodation_plan?: string }): string {
+  const stay = plainText(day.accommodationPlan || day.accommodation_plan || '');
+  if (!stay || /no accommodation|day room|en route/i.test(stay)) return '';
+  return stay.replace(/\s+or equivalent.*/i, '').trim();
+}
+
+function activityWords(title: string): string[] {
+  return title
+    .toLowerCase()
+    .split(/[^a-z0-9']+/)
+    .filter((word) => word.length > 3 && !SKIP_ACTIVITY_WORDS.has(word));
+}
+
+function descriptionMatchesDay(description: string, title: string): boolean {
+  const plain = plainText(description);
+  if (!plain || TEMPLATE.test(plain)) return false;
+  if (plain.length < 140) return false;
+  const words = activityWords(title);
+  if (!words.length) return true;
+  const lower = plain.toLowerCase();
+  return words.some((word) => lower.includes(word));
+}
+
+function sceneFor(activity: string, place: string, seed: number): string {
+  const name = activity.toLowerCase();
+  const where = place ? ` in ${place}` : ' on the route';
+  const ground = place || 'the area';
+
+  if (/gorilla/.test(name)) {
+    return `At the park headquarters you join a ranger briefing, then walk into the forest${where}. The trek can take most of the morning. When a habituated gorilla family is found, you have one hour with them as they feed, rest, and move through the undergrowth.`;
+  }
+  if (/chimp/.test(name)) {
+    return `After a briefing you follow the guide into the forest${where} and listen for chimpanzee calls. The search can last several hours before you spend time with a habituated group in the trees.`;
+  }
+  if (/balloon/.test(name)) {
+    return `You leave before dawn for a balloon flight over the plains${where}. After landing, breakfast is served in the bush, and the rest of the morning is free back at the lodge.`;
+  }
+  if (/boat|cruise|canoe|dhow|kayak/.test(name)) {
+    return `You go out by boat for ${name}${where}. The channel is scanned for hippos, crocodiles, waterbirds, and animals coming down to drink.`;
+  }
+  if (/village|cultural|community|maasai|masaai/.test(name)) {
+    return `The visit is built around ${name}${where}. Your guide introduces the household, the crafts, and the way the day is organised, and there is time to ask questions.`;
+  }
+  if (/bird/.test(name)) {
+    return `With a birding guide you spend the session on ${name}${where}, moving between water, woodland, and open ground as the light changes.`;
+  }
+  if (/rhino|track/.test(name)) {
+    return `You join a ranger patrol for ${name}${where}, reading tracks on foot and keeping a quiet distance once the animals are in sight.`;
+  }
+  if (/migration/.test(name)) {
+    return `The outing follows ${name}${where}. Herds on the move set the route, and your guide watches the predators that stay close to them.`;
+  }
+  if (/beach|coast|snorkel|dhow/.test(name)) {
+    return `The pace eases for ${name}${where}. You have the shoreline and a long lunch before the transfer back to your room.`;
+  }
+  if (/crater|hike|trek|walk|hiking|trail/.test(name)) {
+    const views = [
+      `The path climbs in short stages, with stops for the view across ${ground}.`,
+      `You walk at an easy pace, pausing where the trail opens onto ${ground}.`,
+      `The guide sets a steady pace and points out birds and plants along the way through ${ground}.`,
+    ];
+    return `You set out on foot for ${name}${where}. ${pick(views, seed, 3)}`;
+  }
+  if (/sundowner|sunset/.test(name)) {
+    return `Late in the day you stop for ${name}${where}, with a wide view over the country you have been crossing.`;
+  }
+  if (/game|drive|wildlife|photographic|photography|plains/.test(name)) {
+    const sightings = [
+      `The route follows fresh tracks, with time to sit with elephants, antelope, and any cats the morning produces.`,
+      `Stops are made for the animals in front of you, rather than rushing between viewpoints.`,
+      `Your guide reads the tracks and the light, and holds the vehicle when something is worth watching.`,
+    ];
+    return `You head out with your driver-guide for ${name}${where}. ${pick(sightings, seed, 5)}`;
+  }
+  const general = [
+    `Your guide keeps the timing around the best light and leaves the rest of the day unhurried.`,
+    `The pace stays private, with room to linger when the activity is going well.`,
+    `Nothing else is stacked on top of this outing, so the morning belongs to it.`,
+  ];
+  return `The plan for today is ${name}${where}. ${pick(general, seed, 7)}`;
+}
+
+function overnightLine(lodge: string, seed: number): string {
+  const closer = pick(CLOSERS, seed, 11);
+  if (!lodge) return `${closer}.`;
+  return `${closer} at ${lodge}.`;
+}
+
+function writeDayDescription(options: {
+  title: string;
+  place: string;
+  lodge: string;
+  index: number;
+  total: number;
+}): string {
+  const { title, place, lodge, index, total } = options;
+  const seed = seedFrom([title, place, String(index), String(total)]);
+  const last = index === total - 1;
+  const first = index === 0;
+  const where = place ? ` toward ${place}` : '';
+  const ground = place || 'the lodge';
+
+  if (/^arrival\b/i.test(title) || (first && /orientation|transfer/i.test(title))) {
+    const arrivals = [
+      `Your driver-guide meets you on arrival and the road transfer begins${where}. Along the way there is a briefing on the days ahead, the lodge, and what to pack for the first outing.`,
+      `You are collected on arrival and driven${where}. The journey is used to talk through the route, meal times, and the first activity, so the safari starts without a rush.`,
+      `After pickup, the transfer${where || ' to the first lodge'} settles you into the trip. Your guide explains the next morning and leaves the rest of the drive for the country you are crossing.`,
+    ];
+    return `<p>${escapeHtml(`${pick(arrivals, seed, 1)} On arrival you check in. ${overnightLine(lodge, seed)}`)}</p>`;
+  }
+
+  if (/\bdeparture\b/i.test(title) || (last && /final activity/i.test(title))) {
+    const departures = [
+      `After breakfast you check out and begin the drive back${place ? ` from ${place}` : ''}. The timing is set around your onward connection, with a short stop if the road allows.`,
+      `You leave the lodge after breakfast and travel out${place ? ` of ${place}` : ''}. Your guide keeps the drop-off on time for the flight, border, or hotel that ends the safari.`,
+      `The last morning is a straightforward departure${place ? ` from ${place}` : ''}. Breakfast is at the lodge, then the vehicle takes you to your onward point.`,
+    ];
+    return `<p>${escapeHtml(pick(departures, seed, 2))}</p>`;
+  }
+
+  const body = `${pick(OPENERS, seed, index)} ${sceneFor(title, place, seed)} ${overnightLine(lodge, seed)}`;
+  return `<p>${escapeHtml(body)}</p>`;
+}
+
 /** "Kidepo Valley National Park crater lake hike" -> "Crater Lake Hike". */
 export function cleanItineraryDayTitle(input: string): string {
-  let text = String(input || '')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/\s+/g, ' ')
-    .trim();
+  let text = plainText(input);
   if (!text) return text;
 
   const parts = text.split(/\s*[—–]\s*|\s+-\s+/);
@@ -61,31 +317,118 @@ export function cleanItineraryDayDescription(input: string): string {
 const REPEAT_TIMES = ['Morning', 'Midday', 'Afternoon', 'Evening'];
 
 function detailFromDescription(description: string): string {
-  const plain = description.replace(/<[^>]+>/g, ' ').toLowerCase();
+  const plain = plainText(description).toLowerCase();
   const hints = ['Sunrise', 'Morning', 'Midday', 'Afternoon', 'Sunset', 'Evening'];
-  const found = hints.find((hint) => plain.includes(hint.toLowerCase()));
-  return found || '';
+  return hints.find((hint) => plain.includes(hint.toLowerCase())) || '';
 }
 
+type DayCopy = {
+  title?: string;
+  description?: string;
+  accommodationPlan?: string;
+  accommodation_plan?: string;
+};
+
 /** Same activity on two days gets a different leading word so the days do not read alike. */
-export function uniqueDayTitles<T extends { title?: string; description?: string }>(days: T[]): T[] {
+export function uniqueDayTitles<T extends DayCopy>(days: T[]): T[] {
   const counts = new Map<string, number>();
-  return days.map((day) => {
-    const title = cleanItineraryDayTitle(day.title || '');
-    const key = title.toLowerCase();
+  const titled = days.map((day) => {
+    const rawTitle = day.title || '';
+    const place = extractPlace(rawTitle, day.description || '');
+    const title = cleanItineraryDayTitle(rawTitle);
+    return { day, rawTitle, place, title };
+  });
+
+  return titled.map((item, index) => {
+    const key = item.title.toLowerCase();
     const seen = counts.get(key) || 0;
     counts.set(key, seen + 1);
-    if (!title || seen === 0) {
-      return { ...day, title, description: day.description ? cleanItineraryDayDescription(day.description) : day.description };
+    let title = item.title;
+    if (title && seen > 0) {
+      const fromCopy = detailFromDescription(item.day.description || '');
+      const lead =
+        fromCopy && !title.toLowerCase().startsWith(fromCopy.toLowerCase())
+          ? fromCopy
+          : REPEAT_TIMES[seen % REPEAT_TIMES.length];
+      title = `${lead} ${title}`;
     }
-    const fromCopy = detailFromDescription(day.description || '');
-    const lead = fromCopy && !title.toLowerCase().startsWith(fromCopy.toLowerCase())
-      ? fromCopy
-      : REPEAT_TIMES[seen % REPEAT_TIMES.length];
-    return {
-      ...day,
-      title: `${lead} ${title}`,
-      description: day.description ? cleanItineraryDayDescription(day.description) : day.description,
-    };
+    const lodge = lodgeName(item.day);
+    const description = descriptionMatchesDay(item.day.description || '', title)
+      ? cleanItineraryDayDescription(item.day.description || '')
+      : writeDayDescription({
+          title,
+          place: item.place,
+          lodge,
+          index,
+          total: titled.length,
+        });
+    return { ...item.day, title, description };
   });
+}
+
+function listActivities(dayTitles: string[]): string[] {
+  const seen = new Set<string>();
+  const activities: string[] = [];
+  for (const title of dayTitles) {
+    const clean = plainText(title);
+    if (!clean || /arrival|departure/i.test(clean)) continue;
+    const key = clean.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    activities.push(clean);
+  }
+  return activities;
+}
+
+/** Two short paragraphs in the day-by-day style: where you go, then how the days run. */
+export function publicTourOverview(options: {
+  stored?: string;
+  title?: string;
+  country?: string;
+  dayCount?: number;
+  dayTitles?: string[];
+}): string {
+  const stored = String(options.stored || '').trim();
+  const plain = plainText(stored);
+  const activities = listActivities(options.dayTitles || []);
+  const weak =
+    !plain ||
+    plain.length < 80 ||
+    TEMPLATE.test(plain) ||
+    /\b(each day is written|book with confidence|focus keyword|prices focus|supports travelers|clear route through|meal timing follows)\b/i.test(plain);
+
+  if (!weak) return stored;
+
+  const country = plainText(options.country || '');
+  const days = Number(options.dayCount) > 0 ? Number(options.dayCount) : (options.dayTitles || []).length;
+  const dayLabel = days > 0 ? `${days}-day` : 'private';
+  const where = country ? ` in ${country}` : '';
+  const named = activities.slice(0, 4);
+  const activityLine = named.length
+    ? named.length === 1
+      ? named[0].toLowerCase()
+      : `${named.slice(0, -1).map((item) => item.toLowerCase()).join(', ')} and ${named[named.length - 1].toLowerCase()}`
+    : 'game viewing and time at the lodge';
+  const seed = seedFrom([options.title || '', country, String(days), activityLine]);
+  const leads = [
+    `This ${dayLabel} safari${where} is arranged around ${activityLine}.`,
+    `The ${dayLabel} route${where} is built so ${activityLine} each have their own day.`,
+    `Across ${days > 0 ? `${days} days` : 'the trip'}${where}, the safari moves through ${activityLine}.`,
+  ];
+  const follows = [
+    'You begin with a road transfer and a briefing, then each full day is given to one outing before you return for dinner and overnight. The last morning is the departure, timed for your onward connection.',
+    'A driver-guide stays with you from pickup to drop-off. The middle days follow the activities above, and the final morning is kept clear for the journey out.',
+    'The first day is the transfer in. After that the itinerary follows the activities in order, with the night spent at the lodge on the route, and ends with departure after breakfast.',
+  ];
+  return `<p>${escapeHtml(pick(leads, seed, 1))}</p><p>${escapeHtml(pick(follows, seed, 4))}</p>`;
+}
+
+const HIGHLIGHT_JUNK =
+  /\b(on-page|search clarity|scannab|focus|guided time|signature activity|prices?)\b/i;
+
+export function publicHighlightLines(lines: string[], dayTitles: string[]): string[] {
+  const kept = lines.map((line) => plainText(line)).filter((line) => line && !HIGHLIGHT_JUNK.test(line));
+  if (kept.length >= 3) return kept;
+  const activities = listActivities(dayTitles).slice(0, 4);
+  return [...activities, 'Private driver-guide from pickup to drop-off', 'Lodge nights on the route', 'Meals as listed on each day'].slice(0, 6);
 }
