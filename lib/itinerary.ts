@@ -1,5 +1,5 @@
 import { extractEmbeddedContent, recordBodyHtml } from '@/lib/embedded-content';
-import { cleanItineraryDayDescription, cleanItineraryDayTitle } from '@/lib/itinerary-day-copy';
+import { uniqueDayTitles } from '@/lib/itinerary-day-copy';
 import type { RecordRow } from '@/lib/types';
 
 export type ItineraryDay = {
@@ -44,15 +44,7 @@ export function parseItinerariesFromRecord(record: RecordRow | null | undefined)
       : parseItineraries(record.itinerary);
   const fromEmbed = extractEmbeddedContent(recordBodyHtml(record)).itineraries || [];
   const days = fromColumn.length > 0 ? fromColumn : fromEmbed;
-  return sortItineraryDays(days).map(cleanItineraryDay);
-}
-
-function cleanItineraryDay(day: ItineraryDay): ItineraryDay {
-  return {
-    ...day,
-    title: day.title ? cleanItineraryDayTitle(day.title) : day.title,
-    description: day.description ? cleanItineraryDayDescription(day.description) : day.description,
-  };
+  return uniqueDayTitles(sortItineraryDays(days));
 }
 
 /** Prefer explicit day numbers when present; otherwise keep saved array order. */
