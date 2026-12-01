@@ -33,10 +33,6 @@ export default function robots(): MetadataRoute.Robots {
           '/api/admin',
           '/api/auth',
           '/api/pesapal',
-          '/icon.png',
-          '/apple-icon.png',
-          '/favicon.ico',
-          '/icon-192.png',
         ],
       },
       {

@@ -3,6 +3,7 @@
 import { ChevronDown } from 'lucide-react';
 import { publicBodyHtml } from '@/lib/embedded-content';
 import PublicHtml from '@/components/public/PublicHtml';
+import { cleanItineraryDayDescription, cleanItineraryDayTitle } from '@/lib/itinerary-day-copy';
 import { stripPublicMoney } from '@/lib/public-money';
 import type { ItineraryDay } from '@/lib/itinerary';
 
@@ -20,7 +21,7 @@ export default function TourItinerary({ days }: { days?: ItineraryDay[] | null }
           try {
           const dayNumber = Number.parseInt(String(day?.day ?? ''), 10);
           const displayDay = Number.isFinite(dayNumber) && dayNumber > 0 ? dayNumber : index + 1;
-          const title = stripPublicMoney(day?.title || `Day ${displayDay}`);
+          const title = cleanItineraryDayTitle(stripPublicMoney(day?.title || `Day ${displayDay}`));
           const meals = stripPublicMoney(day?.mealPlan || day?.meal_plan || '');
           const stay = stripPublicMoney(day?.accommodationPlan || day?.accommodation_plan || '');
           return (
@@ -40,7 +41,7 @@ export default function TourItinerary({ days }: { days?: ItineraryDay[] | null }
                 style={{ fontFamily: 'system-ui, -apple-system, Roboto, "Helvetica Neue", sans-serif', textAlign: 'justify' }}
               >
                 {day?.description ? (
-                  <PublicHtml className="public-prose max-w-none" html={publicBodyHtml(day.description)} />
+                  <PublicHtml className="public-prose max-w-none" html={publicBodyHtml(cleanItineraryDayDescription(day.description))} />
                 ) : (
                   <p className="public-prose">Details for this day will be shared with your itinerary.</p>
                 )}

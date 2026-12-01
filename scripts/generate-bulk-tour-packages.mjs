@@ -258,7 +258,7 @@ function buildTour({
           ? `Arrival Transfer & Orientation Toward ${park}`
           : day === days
             ? `Final Activity Window & Departure via ${gateway}`
-            : `${park} Focus Day — ${pick(blueprint.activities, variant + day * 9)}`,
+            : pick(blueprint.activities, variant + day * 9),
       description: dayDescription({
         country,
         park,

@@ -1,11 +1,9 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import { permanentRedirect } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import CmsSlugClient from '@/components/public/CmsSlugClient';
 import PublicPageLoader from '@/components/public/PublicPageLoader';
 import JsonLd from '@/components/public/JsonLd';
-import PublicRecordUnavailable from '@/components/public/PublicRecordUnavailable';
-import PublicShellServer from '@/components/public/PublicShellServer';
 import { countryHeroTitle } from '@/lib/country-landing-copy';
 import { countryLabelFromSlug } from '@/lib/country-utils';
 import {
@@ -41,7 +39,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     return { title: 'Eton Safaris', robots: { index: false, follow: false } };
   }
   const resolved = resolvePublicSlugLenient(params.slug);
-  if (!resolved) return { title: 'Eton Safaris', robots: { index: false, follow: false } };
+  if (!resolved) return { title: 'Page not found', robots: { index: false, follow: false } };
 
   if (resolved.kind === 'country') {
     const slug = resolved.countrySlug || resolved.canonical;
@@ -80,13 +78,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 async function CmsSlugReady({ params }: PageProps) {
   const resolved = resolvePublicSlugLenient(params.slug);
-  if (!resolved) {
-    return (
-      <PublicShellServer>
-        <PublicRecordUnavailable />
-      </PublicShellServer>
-    );
-  }
+  if (!resolved) notFound();
   if (resolved.kind === 'country') {
     permanentRedirect(destinationPublicPath(resolved.countrySlug || resolved.canonical));
   }
@@ -124,13 +116,7 @@ export default function PublicCmsSlugPage({ params }: PageProps) {
   if (resolved?.canonical === 'contact-us') {
     permanentRedirect('/contact');
   }
-  if (!resolved) {
-    return (
-      <PublicShellServer>
-        <PublicRecordUnavailable />
-      </PublicShellServer>
-    );
-  }
+  if (!resolved) notFound();
 
   return (
     <Suspense fallback={<PublicPageLoader />}>

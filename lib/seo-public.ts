@@ -49,7 +49,8 @@ function safeCanonical(values: SeoValues, path: string) {
       : raw.startsWith('/')
         ? absoluteUrl(raw)
         : pageUrl;
-    return pathnameOf(resolved) === pathnameOf(pageUrl) ? resolved : pageUrl;
+    const chosen = pathnameOf(resolved) === pathnameOf(pageUrl) ? resolved : pageUrl;
+    return chosen.replace(/:\/\/etonsafaris\.com/i, '://www.etonsafaris.com');
   } catch {
     return pageUrl;
   }
@@ -202,7 +203,7 @@ export function jsonLdFromRecord(
   const graph = buildDefaultJsonLd(values, {
     title,
     description: description.slice(0, 220),
-    url: values.canonical_url || absoluteUrl(options.path),
+    url: absoluteUrl(options.path),
     image:
       values.social_image_url ||
       (options.schemaHint === 'TouristDestination'

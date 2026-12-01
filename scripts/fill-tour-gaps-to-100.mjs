@@ -171,7 +171,7 @@ for (const cat of categories) {
             ? `Arrival Transfer & Orientation Toward ${park}`
             : day === days
               ? `Final Activity Window & Departure via ${gateway}`
-              : `${park} Focus Day — ${activity}`,
+              : activity,
         description:
           day === days
             ? `Your closing day around ${park} keeps ${activity} flexible before the return toward ${gateway}. After lunch the privately guided departure ends.`
