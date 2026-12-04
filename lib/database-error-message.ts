@@ -39,6 +39,10 @@ export function formatDatabaseErrorMessage(raw: unknown): string {
 
   const lower = message.toLowerCase();
 
+  if (/read-only transaction|transaction_read_only/i.test(lower)) {
+    return 'The database accepted the connection but refused to save. DATABASE_URL must be the primary Aiven Service URI, not a read-only address. Update it in Vercel and redeploy.';
+  }
+
   if (isPgNotConfiguredError(message)) {
     return 'Database is not configured. Add DATABASE_URL (Aiven PostgreSQL Service URI) to .env.local and Vercel Environment Variables, then restart or redeploy.';
   }

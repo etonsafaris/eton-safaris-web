@@ -1,6 +1,8 @@
 export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
 
 import { NextResponse } from 'next/server';
+import { formatDatabaseErrorMessage } from '@/lib/database-error-message';
 import { deliverIncomingAlert } from '@/lib/deliver-alert';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { saveWithColumnFallback } from '@/lib/supabase-save';
@@ -47,7 +49,7 @@ export async function POST(request: Request) {
       { client }
     );
     if (saved.error) {
-      return NextResponse.json({ error: saved.error.message }, { status: 400 });
+      return NextResponse.json({ error: formatDatabaseErrorMessage(saved.error.message) }, { status: 400 });
     }
 
     const title = 'New Tour Review';
@@ -64,7 +66,7 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error('[Public API] review failed:', error);
     return NextResponse.json(
-      { data: [], error: true, message: error instanceof Error ? error.message : 'Could not save review' },
+      { error: formatDatabaseErrorMessage(error) },
       { status: 500 }
     );
   }

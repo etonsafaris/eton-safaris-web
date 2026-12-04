@@ -57,7 +57,7 @@ import {
 import { NAV_COUNTRIES, OTHER_DESTINATIONS } from '@/lib/collections';
 import { HOME_PAGE_SLUG, parseHomePageContent, type HomePageContent } from '@/lib/home-page-content';
 import { mergePublicDestinations, type PublicDestination } from '@/lib/public-destinations';
-import { skipStaticGenerationDuringBuild } from '@/lib/build-phase';
+import { isNextProductionBuild, skipStaticGenerationDuringBuild } from '@/lib/build-phase';
 import {
   EMPTY_COUNTRY_PAGE_DATA,
   isCountryPageDataSparse,
@@ -432,7 +432,7 @@ export async function loadCountryPageData(slug: string) {
       async () => {
         const data = await loadCountryPageDataInner(normalized);
         const filled = withCountryPageFallback(data ?? EMPTY_COUNTRY_PAGE_DATA, normalized);
-        if (isCountryPageDataSparse(filled)) {
+        if (isCountryPageDataSparse(filled) && !isNextProductionBuild()) {
           throw new Error(`country-page-empty:${normalized}`);
         }
         return filled;
@@ -475,6 +475,16 @@ async function loadCountryPageDataInner(
   options?: CountryPageLoadOptions
 ): Promise<CountryPageData | null> {
   const countryLabel = countryLabelFromSlug(slug) || slug;
+  if (isNextProductionBuild()) {
+    return {
+      country: { name: countryLabel, title: countryLabel, slug, status: 'published' },
+      categories: [],
+      tours: [],
+      parks: [],
+      places: [],
+      stays: [],
+    };
+  }
 
   const [countryMeta, assignedCategories, tourRows, parkRows, placeRows, stayRows] = await Promise.all([
     withTimeout(fetchCountryBySlugFast(slug), COUNTRY_PAGE_QUERY_MS, null),

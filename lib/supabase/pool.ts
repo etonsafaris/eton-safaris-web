@@ -34,7 +34,19 @@ export type PgPool = {
 };
 
 function normalizePgUrl(raw: string): string {
-  return raw.replace(/[?&]sslmode=require\b/, '').replace(/[?&]sslmode=verify-full\b/, '');
+  let url = raw.replace(/[?&]sslmode=require\b/, '').replace(/[?&]sslmode=verify-full\b/, '');
+  url = url.replace(/([?&])target_session_attrs=read-only\b/gi, '$1target_session_attrs=read-write');
+  url = url.replace(/([?&])options=([^&]*)/gi, (_match, sep: string, value: string) => {
+    let decoded = value;
+    try {
+      decoded = decodeURIComponent(value);
+    } catch {
+      decoded = value;
+    }
+    const writable = decoded.replace(/default_transaction_read_only\s*=\s*on/gi, 'default_transaction_read_only=off');
+    return `${sep}options=${encodeURIComponent(writable)}`;
+  });
+  return url.replace(/\?&/, '?').replace(/[?&]$/, '');
 }
 
 /** Aiven PostgreSQL via `DATABASE_URL` (Vercel / local Node). */
@@ -92,6 +104,7 @@ function getEdgeSql(): Sql {
       fetch_types: false,
       connection: {
         application_name: 'eton-safaris-web',
+        default_transaction_read_only: 'off',
       },
     });
   }
@@ -108,16 +121,31 @@ function rowsFromSqlResult<T extends QueryResultRow>(rows: readonly T[]): QueryR
   };
 }
 
+function isReadOnlyTransaction(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error ?? '');
+  return /read-only transaction|transaction_read_only/i.test(message);
+}
+
+async function runSql<T extends QueryResultRow>(sql: Sql, text: string, values?: unknown[]): Promise<QueryResult<T>> {
+  const rows = values?.length
+    ? await sql.unsafe<T[]>(text, values as never[])
+    : await sql.unsafe<T[]>(text);
+  return rowsFromSqlResult(rows);
+}
+
 function edgeClientFromSql(sql: Sql): PoolClient {
   const client = {
     query: async <T extends QueryResultRow = QueryResultRow>(
       text: string,
       values?: unknown[]
     ): Promise<QueryResult<T>> => {
-      const rows = values?.length
-        ? await sql.unsafe<T[]>(text, values as never[])
-        : await sql.unsafe<T[]>(text);
-      return rowsFromSqlResult(rows);
+      try {
+        return await runSql<T>(sql, text, values);
+      } catch (error) {
+        if (!isReadOnlyTransaction(error)) throw error;
+        await sql.unsafe('SET default_transaction_read_only TO off');
+        return runSql<T>(sql, text, values);
+      }
     },
     release: () => undefined,
   };

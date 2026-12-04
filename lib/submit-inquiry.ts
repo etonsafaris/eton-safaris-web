@@ -18,10 +18,55 @@ export type WebsiteInquiryInput = {
 };
 
 /**
+ * Browser forms cannot see DATABASE_URL. They post here; the API route saves on the server.
+ */
+async function submitWebsiteInquiryFromBrowser(input: WebsiteInquiryInput) {
+  try {
+    const response = await fetch('/api/public/inquiry', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    });
+    const body = (await response.json().catch(() => ({}))) as {
+      error?: string;
+      recorded?: boolean;
+      emailed?: boolean;
+      id?: string;
+    };
+    if (!response.ok || body.error) {
+      return {
+        error: {
+          message:
+            typeof body.error === 'string' && body.error.trim()
+              ? body.error
+              : 'Could not send your message. Please try again.',
+        },
+        recorded: false,
+        emailed: false,
+      };
+    }
+    return {
+      error: null,
+      recorded: Boolean(body.recorded),
+      emailed: Boolean(body.emailed),
+      id: body.id,
+    };
+  } catch {
+    return {
+      error: { message: 'Could not send your message. Please try again.' },
+      recorded: false,
+      emailed: false,
+    };
+  }
+}
+
+/**
  * Persist a website inquiry for the Quotation & Inquiry admin module,
  * and always create a dashboard notification.
  */
 export async function submitWebsiteInquiry(input: WebsiteInquiryInput) {
+  if (typeof window !== 'undefined') return submitWebsiteInquiryFromBrowser(input);
+
   const row = {
     name: input.name,
     email: input.email,
