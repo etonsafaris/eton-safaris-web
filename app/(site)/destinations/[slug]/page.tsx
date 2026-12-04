@@ -1,3 +1,4 @@
+import { unstable_noStore as noStore } from 'next/cache';
 import { permanentRedirect } from 'next/navigation';
 import CountryPageContent from '@/components/public/CountryPageContent';
 import PublicShellServer from '@/components/public/PublicShellServer';
@@ -21,6 +22,7 @@ export default async function DestinationCountryPage({ params }: { params: { slu
   if (!slug || !isDedicatedLandingCountry(slug)) permanentRedirect('/destinations');
   const name = countryLabelFromSlug(slug) || slug;
   const loaded = await loadCountryPageData(slug);
+  if (!loaded.tours?.length) noStore();
   const country = (loaded.country || {
     name,
     title: countryHeroTitle(slug, name),

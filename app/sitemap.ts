@@ -157,7 +157,7 @@ async function buildSitemapLive(): Promise<MetadataRoute.Sitemap> {
   const hubs = coreSitemapEntries(now).filter((item) => !/\/destinations\/[^/]+$/.test(item?.url || ''));
   const destinationEntries = (publicDestinations || []).map((item) => {
     try {
-      return sitemapEntry(destinationPublicPath(item?.slug), now, item?.slug === 'uganda' ? 0.9 : 0.85);
+      return sitemapEntry(destinationPublicPath(item?.slug), null, item?.slug === 'uganda' ? 0.9 : 0.85);
     } catch {
       return null;
     }

@@ -1276,7 +1276,12 @@ export async function fetchToursForCountryLabel(countryLabel: string, limit = 25
   const listSql = (where: string) =>
     `SELECT ${TOUR_LIST_COLUMNS} FROM tours
      WHERE ${where} AND ${publicStandardTourSql()} AND ${quality}
-     ORDER BY created_date DESC NULLS LAST
+     ORDER BY CASE
+       WHEN COALESCE(duration_days, 99) BETWEEN 1 AND 5 THEN 0
+       WHEN COALESCE(duration_days, 99) BETWEEN 6 AND 7 THEN 1
+       ELSE 2
+     END,
+     created_date DESC NULLS LAST
      LIMIT ${capped}`;
   try {
     const res = await db.query(listSql(`country ILIKE $1`), [like]);

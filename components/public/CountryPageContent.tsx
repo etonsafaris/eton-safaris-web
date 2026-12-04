@@ -380,9 +380,7 @@ export default function CountryPageContent({
           tours={tours}
           title={`Explore These Amazing Safaris in ${title}`}
           emptyMessage={
-            contentReady && ready && tours.length === 0
-              ? 'No Standard safari packages are listed for this country yet.'
-              : undefined
+            tours.length === 0 ? 'No safari packages are listed for this country yet.' : undefined
           }
         />
       </section>

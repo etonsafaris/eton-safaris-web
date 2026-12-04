@@ -14,7 +14,7 @@ export function isLowQualityGeneratedTour(record: TourIdentity | null | undefine
     .join(' ')
     .toLowerCase();
   if (!blob.trim()) return false;
-  if (/focus-across|guided-time|prices-focus|how-much-is|nambia|(?<!i)sland/.test(blob)) return true;
+  if (/focus-across|focus-in|itineraries-focus|guided-time|prices-focus|how-much-is|nambia|(?<!i)sland/.test(blob)) return true;
 
   const gorilla = /\bgorilla/.test(blob);
   const realGorillaCountry = /uganda|rwanda|congo|bwindi|mgahinga|volcanoes|virunga/.test(blob);
