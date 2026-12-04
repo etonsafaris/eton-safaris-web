@@ -59,6 +59,11 @@ import { HOME_PAGE_SLUG, parseHomePageContent, type HomePageContent } from '@/li
 import { mergePublicDestinations, type PublicDestination } from '@/lib/public-destinations';
 import { isNextProductionBuild, skipStaticGenerationDuringBuild } from '@/lib/build-phase';
 import {
+  showExploreOnCountryPages,
+  showParksOnCountryPages,
+  showStaysOnCountryPages,
+} from '@/lib/public-discovery-policy';
+import {
   EMPTY_COUNTRY_PAGE_DATA,
   isCountryPageDataSparse,
   withCountryPageFallback,
@@ -429,7 +434,7 @@ export async function loadCountryPageData(slug: string) {
   const normalized = normalizeSlug(slug);
   try {
     return await cachedPublic(
-      ['country-page-data-v38-sections', normalized],
+      ['country-page-data-v39-public', normalized],
       ['collection:countries', 'collection:categories', 'collection:tours', `country:${normalized}`],
       async () => {
         const data = await loadCountryPageDataInner(normalized);
@@ -492,10 +497,19 @@ async function loadCountryPageDataInner(
     withTimeout(fetchToursForCountryLabel(countryLabel, 40), COUNTRY_PAGE_QUERY_MS, [] as RecordRow[]),
   ]);
   const countryId = countryMeta ? String(countryMeta.id || '') : '';
+  const showParks = showParksOnCountryPages();
+  const showPlaces = showExploreOnCountryPages();
+  const showStays = showStaysOnCountryPages();
   const [parkRows, placeRows, stayRows] = await Promise.all([
-    withTimeout(fetchParksForCountry(countryLabel, 12, countryId || undefined, slug), COUNTRY_PAGE_QUERY_MS, [] as RecordRow[]),
-    withTimeout(fetchPlacesForCountry(countryLabel, 12, slug), COUNTRY_PAGE_QUERY_MS, [] as RecordRow[]),
-    withTimeout(fetchStaysForCountry(countryLabel, 12, slug), COUNTRY_PAGE_QUERY_MS, [] as RecordRow[]),
+    showParks
+      ? withTimeout(fetchParksForCountry(countryLabel, 12, countryId || undefined, slug), COUNTRY_PAGE_QUERY_MS, [] as RecordRow[])
+      : Promise.resolve([] as RecordRow[]),
+    showPlaces
+      ? withTimeout(fetchPlacesForCountry(countryLabel, 12, slug), COUNTRY_PAGE_QUERY_MS, [] as RecordRow[])
+      : Promise.resolve([] as RecordRow[]),
+    showStays
+      ? withTimeout(fetchStaysForCountry(countryLabel, 12, slug), COUNTRY_PAGE_QUERY_MS, [] as RecordRow[])
+      : Promise.resolve([] as RecordRow[]),
   ]);
 
   const tours = (tourRows ?? []).filter(

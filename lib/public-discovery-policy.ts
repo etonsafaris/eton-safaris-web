@@ -29,14 +29,17 @@ export function includeInPublicSiteSearch(table: string): boolean {
   return !isHiddenBrowseTable(table);
 }
 
-/** Country pages link to the main park guides. The /parks hub still redirects to tours. */
+/** Park, lodge, and explore cards stay off country pages. Detail URLs remain in the sitemap. */
 export function showParksOnCountryPages(): boolean {
-  return true;
+  return false;
 }
 
-/** Country pages list the explore places saved for that country. */
 export function showExploreOnCountryPages(): boolean {
-  return true;
+  return false;
+}
+
+export function showStaysOnCountryPages(): boolean {
+  return false;
 }
 
 export function showStaysOnParkPages(): boolean {

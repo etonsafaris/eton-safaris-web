@@ -14,7 +14,11 @@ import { countryPlacePath } from '@/lib/cms-routes';
 import { countryHeroImage, isCountryPageShellCountry } from '@/lib/country-heroes';
 import { countryHeroTitle } from '@/lib/country-landing-copy';
 import { ugandaParkRecords } from '@/lib/uganda-parks';
-import { showExploreOnCountryPages, showParksOnCountryPages } from '@/lib/public-discovery-policy';
+import {
+  showExploreOnCountryPages,
+  showParksOnCountryPages,
+  showStaysOnCountryPages,
+} from '@/lib/public-discovery-policy';
 import { categoryPublicSlug, countryCategoryPath, publicCountryLabel } from '@/lib/country-utils';
 import { useCmsPageReload } from '@/lib/use-cms-page-reload';
 import { resolveCountryDescriptionHtml } from '@/lib/country-page-copy';
@@ -137,7 +141,7 @@ export default function CountryPageContent({
       if (body.tours?.length) setTours(body.tours);
       if (showParksOnCountryPages() && body.parks?.length) setParks(body.parks);
       if (showExploreOnCountryPages() && body.places?.length) setPlaces(body.places);
-      if (body.stays?.length) setStays(body.stays);
+      if (showStaysOnCountryPages() && body.stays?.length) setStays(body.stays);
     } catch (error) {
       console.error('[Country page] Live refresh failed:', error);
     } finally {
@@ -289,6 +293,7 @@ export default function CountryPageContent({
         </section>
       ) : null}
 
+      {showStaysOnCountryPages() ? (
       <section className="bg-white px-4 py-12">
         <div className="mx-auto max-w-[1200px]">
           <CountrySectionHeading>Places to stay in {title}</CountrySectionHeading>
@@ -322,6 +327,7 @@ export default function CountryPageContent({
           </div>
         </div>
       </section>
+      ) : null}
 
       {showExploreOnCountryPages() ? (
         <section className="bg-[#f3f3f3] px-4 py-12">
