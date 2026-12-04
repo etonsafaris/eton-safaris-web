@@ -14,6 +14,7 @@ import { countryPlacePath } from '@/lib/cms-routes';
 import { countryExploreListingPath } from '@/lib/listing-paths';
 import { countryHeroImage, isCountryPageShellCountry } from '@/lib/country-heroes';
 import { countryHeroTitle } from '@/lib/country-landing-copy';
+import { ugandaParkRecords } from '@/lib/uganda-parks';
 import { showExploreOnCountryPages, showParksOnCountryPages } from '@/lib/public-discovery-policy';
 import { categoryPublicSlug, countryCategoryPath, publicCountryLabel } from '@/lib/country-utils';
 import { useCmsPageReload } from '@/lib/use-cms-page-reload';
@@ -176,6 +177,18 @@ export default function CountryPageContent({
     }
   }, [categories, slug, tours]);
 
+  const parkCards = useMemo(() => {
+    const cms = parks ?? [];
+    if (slug !== 'uganda') return cms;
+    const tokens = ['bwindi', 'mgahinga', 'queen', 'murchison', 'kibale', 'kidepo', 'mburo'];
+    const guides = ugandaParkRecords().filter((guide) => {
+      const token = tokens.find((key) => String(guide.slug || '').includes(key));
+      if (!token) return true;
+      return !cms.some((row) => `${getRecordTitle(row)} ${publicRecordSlug(row)}`.toLowerCase().includes(token));
+    });
+    return [...cms, ...guides];
+  }, [parks, slug]);
+
   return (
     <>
       <PageHero
@@ -227,13 +240,13 @@ export default function CountryPageContent({
         </div>
       </section>
 
-      {showParksOnCountryPages() && (parks?.length ?? 0) > 0 ? (
+      {showParksOnCountryPages() && parkCards.length > 0 ? (
         <section className="bg-[#f3f3f3] px-4 py-12">
           <div className="mx-auto max-w-[1200px]">
             <CountrySectionHeading>National Parks in {title}</CountrySectionHeading>
             <div className="mt-8">
               <Carousel
-                items={(parks ?? [])?.map?.((park, index) => {
+                items={parkCards.map((park, index) => {
                   if (!park) return null;
                   const parkSlug = publicRecordSlug(park);
                   return (

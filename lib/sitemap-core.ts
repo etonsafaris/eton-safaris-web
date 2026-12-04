@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { destinationPublicPath } from '@/lib/cms-routes';
+import { UGANDA_PARK_GUIDES } from '@/lib/uganda-parks';
 import { publicCanonicalUrl } from '@/lib/seo-canonical';
 import { seededDestinations } from '@/lib/public-destinations';
 
@@ -43,6 +44,7 @@ export function coreSitemapEntries(_now = new Date()): MetadataRoute.Sitemap {
     ...destinations.map((item) =>
       sitemapEntry(destinationPublicPath(item.slug), null, item.slug === 'uganda' ? 0.9 : 0.85)
     ),
+    ...UGANDA_PARK_GUIDES.map((park) => sitemapEntry(`/parks/${park.slug}`, null, 0.8)),
   ];
 }
 

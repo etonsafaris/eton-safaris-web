@@ -6,6 +6,7 @@ import {
 /** All loaders delegate to `@/lib/data-server` → `getAivenPool()` (same pool as admin). */
 import { countrySlugFromLanding, landingSlugForCountry, matchCmsRecord, pageAliases } from '@/lib/cms-routes';
 import { isLowQualityGeneratedTour } from '@/lib/tour-quality';
+import { ugandaParkBySlug, ugandaParkRecord } from '@/lib/uganda-parks';
 import { normalizeSlug } from '@/lib/country-utils';
 import { unstable_cache } from 'next/cache';
 import {
@@ -693,7 +694,8 @@ async function loadOtherParks(park: RecordRow): Promise<RecordRow[]> {
 
 async function loadParkDetailLive(slug: string) {
   const park = await fetchPublicRecordResilient('national_park', slug, ['national_parks', 'parks']);
-  const published = park && isPublishedRecord(park) ? park : null;
+  const guide = ugandaParkBySlug(slug);
+  const published = park && isPublishedRecord(park) ? park : guide ? ugandaParkRecord(guide) : null;
   if (!published) throw new Error(`park-miss:${slug}`);
   const country = pickStoredString(published, ['country']);
   const [tours, others] = await Promise.all([
@@ -719,7 +721,7 @@ export async function loadParkDetail(slug: string) {
   const normalized = normalizeSlug(slug);
   try {
     return await cachedPublic(
-      ['park-detail-v8-others', normalized],
+      ['park-detail-v9-guides', normalized],
       ['collection:national_park', `park:${normalized}`],
       () => loadParkDetailLive(normalized)
     );
