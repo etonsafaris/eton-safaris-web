@@ -1247,19 +1247,23 @@ export async function fetchCategoriesAssignedToCountry(
   return [];
 }
 
-/** Same junk the public page drops, applied before LIMIT so a country is not left with an empty list. */
-function publicTourQualitySql(): string {
-  const blob = `(COALESCE(title, '') || ' ' || COALESCE(slug, '') || ' ' || COALESCE(seo_slug, ''))`;
-  return `NOT (
-    COALESCE(slug, '') ~ '(focus-across|guided-time|prices-focus|how-much-is|nambia|sland)'
-    OR COALESCE(title, '') ~* '(focus across|guided time|nambia)'
-    OR (
-      ${blob} ~* 'gorilla'
-      AND ${blob} ~* '(kenya|mafia|amboseli)'
-      AND ${blob} !~* '(uganda|rwanda|congo|bwindi|mgahinga|volcanoes|virunga)'
-    )
-    OR (${blob} ~* 'chimp' AND ${blob} ~* 'machame')
-  )`;
+/** Cheap exclusions. The regex scan was timing out and leaving whole country pages blank. */
+function publicTourQualitySql(countryLabel: string): string {
+  const parts = [
+    `COALESCE(slug, '') NOT ILIKE '%focus-across%'`,
+    `COALESCE(slug, '') NOT ILIKE '%guided-time%'`,
+    `COALESCE(slug, '') NOT ILIKE '%prices-focus%'`,
+    `COALESCE(slug, '') NOT ILIKE '%how-much-is%'`,
+    `COALESCE(slug, '') NOT ILIKE '%nambia%'`,
+    `COALESCE(title, '') NOT ILIKE '%focus across%'`,
+    `COALESCE(title, '') NOT ILIKE '%guided time%'`,
+    `COALESCE(title, '') NOT ILIKE '%nambia%'`,
+  ];
+  if (/\b(kenya|amboseli|mafia)\b/i.test(countryLabel)) {
+    parts.push(`COALESCE(title, '') NOT ILIKE '%gorilla%'`);
+    parts.push(`COALESCE(slug, '') NOT ILIKE '%gorilla%'`);
+  }
+  return parts.join(' AND ');
 }
 
 /** Country-scoped tour cards — one limited read, not a window over every matching row. */
@@ -1268,7 +1272,7 @@ export async function fetchToursForCountryLabel(countryLabel: string, limit = 25
   if (!label) return [];
   const capped = Math.max(1, Math.min(limit, 80));
   const like = `%${label}%`;
-  const quality = publicTourQualitySql();
+  const quality = publicTourQualitySql(label);
   const listSql = (where: string) =>
     `SELECT ${TOUR_LIST_COLUMNS} FROM tours
      WHERE ${where} AND ${publicStandardTourSql()} AND ${quality}
@@ -1531,11 +1535,35 @@ function parksMatchCountry(row: RecordRow, countryLabel: string, countrySlug?: s
   if (countrySlug && matchesCountry(row, countrySlug)) return true;
   if (!countryLabel) return false;
   const needle = countryLabel.toLowerCase();
-  for (const key of ['country', 'country_name', 'destination', 'location']) {
+  for (const key of ['country', 'country_name', 'destination', 'location', 'name', 'title']) {
     const value = pickString(row, [key]).toLowerCase();
     if (value && value.includes(needle)) return true;
   }
   return false;
+}
+
+/** One read per table. A missing column retries a narrower WHERE instead of failing the whole section. */
+async function selectRowsForCountryTable(table: string, label: string, limit: number): Promise<RecordRow[] | null> {
+  const like = `%${label}%`;
+  const capped = Math.max(1, Math.min(limit, 24));
+  const wheres = [
+    `country ILIKE $1 OR location ILIKE $1 OR COALESCE(name::text, '') ILIKE $1 OR COALESCE(title::text, '') ILIKE $1`,
+    `country ILIKE $1 OR location ILIKE $1`,
+    `country ILIKE $1`,
+  ];
+  for (const where of wheres) {
+    try {
+      const res = await db.query(`SELECT * FROM ${table} WHERE ${where} LIMIT ${capped}`, [like]);
+      return (res.rows as RecordRow[]).map((row) => jsonSafeRow(row));
+    } catch (error: any) {
+      const message = String(error?.message || '');
+      if (/relation .* does not exist/i.test(message)) return null;
+      if (/column .* does not exist/i.test(message)) continue;
+      console.error(`[Aiven] ${table} for country failed:`, message);
+      return [];
+    }
+  }
+  return [];
 }
 
 /** Parks in one country — capped so admin filters / country pages stay fast. */
@@ -1552,37 +1580,22 @@ export async function fetchParksForCountry(
   const names = ['national_park', 'national_parks', 'parks'];
 
   for (const name of names) {
-    const selectColumns = publicListColumnsFor(name) || '*';
-    const collected: RecordRow[] = [];
+    const rows = label ? await selectRowsForCountryTable(name, label, capped) : [];
+    if (rows === null) continue;
+    const matched = (rows || []).filter((row) => parksMatchCountry(row, label, slug));
+    const deduped = dedupeParkRows(matched.length ? matched : rows || [], capped);
+    if (deduped.length > 0) return deduped;
     if (countryId) {
       try {
-        const res = await db.query(`SELECT ${selectColumns} FROM ${name} WHERE country_id = $1 LIMIT ${capped * 3}`, [
-          countryId,
-        ]);
-        collected.push(...(res.rows as RecordRow[]));
+        const byId = await db.query(`SELECT * FROM ${name} WHERE country_id = $1 LIMIT ${capped}`, [countryId]);
+        const linked = dedupeParkRows((byId.rows as RecordRow[]).map((row) => jsonSafeRow(row)), capped);
+        if (linked.length > 0) return linked;
       } catch (error: any) {
         if (!/column .* does not exist|relation .* does not exist/i.test(error.message || '')) {
-          console.error(`[Aiven] Parks country_id query failed:`, error.message);
+          console.error('[Aiven] Parks country_id query failed:', error.message);
         }
       }
     }
-    if (label) {
-      for (const countryColumn of ['country', 'country_name', 'destination', 'location']) {
-        try {
-          const queryText = `SELECT ${selectColumns} FROM ${name} WHERE ${countryColumn} ILIKE $1 LIMIT ${capped * 3}`;
-          const res = await db.query(queryText, [`%${label}%`]);
-          collected.push(...(res.rows as RecordRow[]));
-        } catch (error: any) {
-          if (!/column .* does not exist|relation .* does not exist/i.test(error.message || '')) {
-            console.error(`[Aiven] Parks for country query failed:`, error.message);
-          }
-        }
-      }
-    }
-
-    const matched = collected.filter((row) => parksMatchCountry(row, label, slug));
-    const deduped = dedupeParkRows(matched, capped);
-    if (deduped.length > 0) return deduped;
   }
   return [];
 }
@@ -1597,25 +1610,10 @@ async function fetchTableRowsForCountry(
   const slug = String(countrySlug || '').trim().toLowerCase();
   if (!label && !slug) return [];
   const capped = Math.max(1, Math.min(limit, 24));
-  const columns = publicListColumnsFor(table) || '*';
-  const collected: RecordRow[] = [];
-  for (const column of ['country', 'country_name', 'destination', 'location', 'title', 'name']) {
-    if (collected.length >= capped) break;
-    try {
-      const res = await db.query(`SELECT ${columns} FROM ${table} WHERE ${column} ILIKE $1 LIMIT ${capped}`, [
-        `%${label}%`,
-      ]);
-      collected.push(...(res.rows as RecordRow[]));
-    } catch (error: any) {
-      if (!/column .* does not exist|relation .* does not exist/i.test(error.message || '')) {
-        console.error(`[Aiven] ${table} for country failed:`, error.message);
-      }
-    }
-  }
-  return dedupeParkRows(
-    collected.filter((row) => parksMatchCountry(row, label, slug)),
-    capped
-  );
+  const rows = await selectRowsForCountryTable(table, label, capped);
+  if (!rows?.length) return [];
+  const matched = rows.filter((row) => parksMatchCountry(row, label, slug));
+  return dedupeParkRows(matched.length ? matched : rows, capped);
 }
 
 /** Explore places for one country page. */

@@ -423,32 +423,32 @@ export async function loadDestinationsIndexCountries() {
   );
 }
 
+const sparseCountryPages = new Map<string, CountryPageData>();
+
 export async function loadCountryPageData(slug: string) {
   const normalized = normalizeSlug(slug);
   try {
     return await cachedPublic(
-      ['country-page-data-v37-sections', normalized],
+      ['country-page-data-v38-sections', normalized],
       ['collection:countries', 'collection:categories', 'collection:tours', `country:${normalized}`],
       async () => {
         const data = await loadCountryPageDataInner(normalized);
         const filled = withCountryPageFallback(data ?? EMPTY_COUNTRY_PAGE_DATA, normalized);
         if (isCountryPageDataSparse(filled) && !isNextProductionBuild()) {
+          sparseCountryPages.set(normalized, filled);
           throw new Error(`country-page-empty:${normalized}`);
         }
+        sparseCountryPages.delete(normalized);
         return filled;
       },
       PUBLIC_DETAIL_REVALIDATE_SECONDS
     );
   } catch (error) {
     rethrowDynamicServerError(error);
-    try {
-      const fresh = await loadCountryPageDataInner(normalized);
-      return withCountryPageFallback(fresh ?? EMPTY_COUNTRY_PAGE_DATA, normalized);
-    } catch (innerError) {
-      rethrowDynamicServerError(innerError);
-      console.warn('[Public] loadCountryPageData failed:', slug, innerError);
-      return withCountryPageFallback(EMPTY_COUNTRY_PAGE_DATA, normalized);
-    }
+    const saved = sparseCountryPages.get(normalized);
+    if (saved) return saved;
+    console.warn('[Public] loadCountryPageData failed:', slug, error);
+    return withCountryPageFallback(EMPTY_COUNTRY_PAGE_DATA, normalized);
   }
 }
 
@@ -486,11 +486,14 @@ async function loadCountryPageDataInner(
     };
   }
 
-  const [countryMeta, assignedCategories, tourRows, parkRows, placeRows, stayRows] = await Promise.all([
+  const [countryMeta, assignedCategories, tourRows] = await Promise.all([
     withTimeout(fetchCountryBySlugFast(slug), COUNTRY_PAGE_QUERY_MS, null),
     withTimeout(fetchCategoriesAssignedToCountry(countryLabel, 24), COUNTRY_PAGE_QUERY_MS, [] as RecordRow[]),
     withTimeout(fetchToursForCountryLabel(countryLabel, 40), COUNTRY_PAGE_QUERY_MS, [] as RecordRow[]),
-    withTimeout(fetchParksForCountry(countryLabel, 12, undefined, slug), COUNTRY_PAGE_QUERY_MS, [] as RecordRow[]),
+  ]);
+  const countryId = countryMeta ? String(countryMeta.id || '') : '';
+  const [parkRows, placeRows, stayRows] = await Promise.all([
+    withTimeout(fetchParksForCountry(countryLabel, 12, countryId || undefined, slug), COUNTRY_PAGE_QUERY_MS, [] as RecordRow[]),
     withTimeout(fetchPlacesForCountry(countryLabel, 12, slug), COUNTRY_PAGE_QUERY_MS, [] as RecordRow[]),
     withTimeout(fetchStaysForCountry(countryLabel, 12, slug), COUNTRY_PAGE_QUERY_MS, [] as RecordRow[]),
   ]);
