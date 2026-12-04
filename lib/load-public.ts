@@ -428,30 +428,31 @@ export async function loadDestinationsIndexCountries() {
   );
 }
 
-const sparseCountryPages = new Map<string, CountryPageData>();
+const countryPageMemory = new Map<string, { at: number; data: CountryPageData }>();
+const COUNTRY_PAGE_MEMORY_MS = 120_000;
 
 export async function loadCountryPageData(slug: string) {
   const normalized = normalizeSlug(slug);
+  if (isNextProductionBuild()) {
+    return withCountryPageFallback(EMPTY_COUNTRY_PAGE_DATA, normalized);
+  }
+  const remembered = countryPageMemory.get(normalized);
+  if (
+    remembered &&
+    Date.now() - remembered.at < COUNTRY_PAGE_MEMORY_MS &&
+    !isCountryPageDataSparse(remembered.data)
+  ) {
+    return remembered.data;
+  }
   try {
-    return await cachedPublic(
-      ['country-page-data-v40-tours', normalized],
-      ['collection:countries', 'collection:categories', 'collection:tours', `country:${normalized}`],
-      async () => {
-        const data = await loadCountryPageDataInner(normalized);
-        const filled = withCountryPageFallback(data ?? EMPTY_COUNTRY_PAGE_DATA, normalized);
-        if (isCountryPageDataSparse(filled) && !isNextProductionBuild()) {
-          sparseCountryPages.set(normalized, filled);
-          throw new Error(`country-page-empty:${normalized}`);
-        }
-        sparseCountryPages.delete(normalized);
-        return filled;
-      },
-      PUBLIC_DETAIL_REVALIDATE_SECONDS
-    );
+    const data = await loadCountryPageDataInner(normalized);
+    const filled = withCountryPageFallback(data ?? EMPTY_COUNTRY_PAGE_DATA, normalized);
+    if (!isCountryPageDataSparse(filled)) {
+      countryPageMemory.set(normalized, { at: Date.now(), data: filled });
+    }
+    return filled;
   } catch (error) {
     rethrowDynamicServerError(error);
-    const saved = sparseCountryPages.get(normalized);
-    if (saved) return saved;
     console.warn('[Public] loadCountryPageData failed:', slug, error);
     return withCountryPageFallback(EMPTY_COUNTRY_PAGE_DATA, normalized);
   }

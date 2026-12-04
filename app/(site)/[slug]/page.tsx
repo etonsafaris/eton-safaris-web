@@ -113,8 +113,18 @@ export default function PublicCmsSlugPage({ params }: PageProps) {
   if (resolved?.kind === 'country') {
     permanentRedirect(destinationPublicPath(resolved.countrySlug || resolved.canonical));
   }
-  if (resolved?.canonical === 'contact-us') {
+  const rawSlug = params.slug.toLowerCase();
+  if (rawSlug === 'contact-us' || resolved?.canonical === 'contact-us') {
     permanentRedirect('/contact');
+  }
+  if (rawSlug === 'community-support') {
+    permanentRedirect('/community');
+  }
+  if (rawSlug === 'tours-and-travel-agency' || rawSlug === 'agency' || rawSlug === 'travel-agency') {
+    permanentRedirect('/about-us');
+  }
+  if (rawSlug === 'home-page' || rawSlug === 'homepage') {
+    permanentRedirect('/');
   }
   if (!resolved) notFound();
 

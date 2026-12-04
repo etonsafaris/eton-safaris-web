@@ -13,6 +13,7 @@ import { DOCUMENT_ANCHOR_CLASS, isDirectFileHref } from '@/lib/document-href';
 import { internalPathFromHref } from '@/lib/internal-link';
 import { isBlockedExternalHost, scrubLegacyMediaFromHtml } from '@/lib/legacy-media-url';
 import { isPrefixedPublicPath, normalizePrefixedPublicPath } from '@/lib/public-path-utils';
+import { isOffPublicBrowsePath } from '@/lib/public-discovery-policy';
 
 function mergeClassName(...parts: Array<string | undefined>) {
   return parts.filter(Boolean).join(' ').trim();
@@ -93,6 +94,9 @@ export default function PublicHtml({ html, className, style }: PublicHtmlProps) 
 
           const internal = internalPathFromHref(href);
           if (!internal || isDirectFileHref(internal)) return;
+          if (isOffPublicBrowsePath(internal)) {
+            return <span className={domNode.attribs?.class}>{children}</span>;
+          }
 
           if (opensInNewTab(domNode.attribs)) {
             const reactProps = attributesToProps(domNode.attribs || {});

@@ -21,6 +21,15 @@ export function isSeoOnlyListingHub(pathname: string): boolean {
   return SEO_ONLY_LISTING_HUB_PATHS.some((hub) => path === hub || path.startsWith(`${hub}?`));
 }
 
+/** Park, lodge, and explore URLs stay in the sitemap. Public pages do not link to them. */
+export function isOffPublicBrowsePath(pathname: string): boolean {
+  const path = (pathname.split(/[?#]/)[0] || '/').replace(/\/$/, '') || '/';
+  if (path === '/contact-us' || path === '/community-support' || path === '/tours-and-travel-agency') {
+    return true;
+  }
+  return SEO_ONLY_LISTING_HUB_PATHS.some((hub) => path === hub || path.startsWith(`${hub}/`));
+}
+
 export function isHiddenBrowseTable(table: string): boolean {
   return HIDDEN_BROWSE_TABLES.has(String(table || '').toLowerCase());
 }
