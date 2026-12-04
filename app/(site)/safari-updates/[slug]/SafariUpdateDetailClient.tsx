@@ -165,7 +165,7 @@ export default function SafariUpdateDetailClient({
             <AmazingSafaris
               tours={tours}
               title={country ? `Explore These Amazing Safaris in ${country}` : 'Explore Our Amazing Safaris'}
-              emptyMessage="Tour packages for this destination will appear here."
+              emptyMessage="Browse the safari packages or request a quote and we will match this article to a real route."
             />
           </section>
         }

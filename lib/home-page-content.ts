@@ -258,8 +258,11 @@ export function homeContentWithReviewPlatforms(record: RecordRow, links: ReviewP
 }
 
 export function publicSocials(content: Pick<HomePageContent, 'socials'>): SocialLink[] {
-  const links = (content.socials || []).filter((link) => link.url.trim());
-  return links.length ? links : DEFAULT_HOME_PAGE_CONTENT.socials.map((link) => ({ ...link }));
+  const source = (content.socials || []).filter((link) => link.url.trim());
+  const links = (source.length ? source : DEFAULT_HOME_PAGE_CONTENT.socials).filter(
+    (link) => !/jena\.safaris/i.test(link.url)
+  );
+  return links.map((link) => ({ ...link }));
 }
 
 export function phoneCallHref(number: string) {

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import TourCard from '@/components/public/TourCard';
 import type { RecordRow } from '@/lib/types';
 
@@ -33,7 +34,18 @@ export default function AmazingSafaris({
           <span className="dav-amazing-underline" />
         </div>
         {safeTours.length === 0 ? (
-          <p className="py-8 text-center text-gray-500">{emptyMessage}</p>
+          <div className="py-8 text-center text-gray-600">
+            <p>{emptyMessage}</p>
+            <p className="mt-3">
+              <Link href="/tours" className="font-semibold text-[#00A651]">
+                Safari packages
+              </Link>
+              {' · '}
+              <Link href="/request-a-quote" className="font-semibold text-[#00A651]">
+                Request a quote
+              </Link>
+            </p>
+          </div>
         ) : (
           <div className={`grid gap-6 sm:grid-cols-2 ${columns === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-4'}`}>
             {safeTours.map((tour, index) => (

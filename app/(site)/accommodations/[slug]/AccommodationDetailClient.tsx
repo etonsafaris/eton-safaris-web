@@ -176,7 +176,7 @@ export default function AccommodationDetailClient({
                 ? `Explore These Amazing Safaris in ${pickStoredString(item, ['country'])}`
                 : 'Explore Our Amazing Safaris'
             }
-            emptyMessage="Tour packages for this destination will appear here."
+            emptyMessage="Safari packages that use this lodge are listed on the tours page."
           />
         }
       >

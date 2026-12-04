@@ -125,7 +125,12 @@ export function selectHomePopularTours(tours: RecordRow[], limit = 12): RecordRo
     const withoutImages = pool.filter((tour) => !hasPublicTourImage(tour));
     const prioritized =
       withImages.length >= Math.min(4, limit) ? withImages : [...withImages, ...withoutImages];
-    return orderHomeFeaturedTours(prioritized, limit);
+    const ordered = orderHomeFeaturedTours(prioritized, limit);
+    const uganda = ordered.filter((tour) => matchesCountry(tour, 'uganda') || primaryEastAfricaSlug(tour) === 'uganda');
+    const rest = ordered.filter((tour) => !uganda.includes(tour));
+    if (uganda.length) return [...uganda, ...rest].slice(0, limit);
+    const ugandaPool = eastPool.filter((tour) => matchesCountry(tour, 'uganda') || primaryEastAfricaSlug(tour) === 'uganda');
+    return [...ugandaPool, ...ordered].slice(0, limit);
   } catch (error) {
     console.warn('[Public] selectHomePopularTours failed:', error);
     return [];

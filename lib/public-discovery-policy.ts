@@ -29,9 +29,9 @@ export function includeInPublicSiteSearch(table: string): boolean {
   return !isHiddenBrowseTable(table);
 }
 
-/** Country pages do not list parks. Detail URLs stay in the sitemap for Google. */
+/** Country pages link to the main park guides. The /parks hub still redirects to tours. */
 export function showParksOnCountryPages(): boolean {
-  return false;
+  return true;
 }
 
 /** Country pages do not list explore places. Detail URLs stay in the sitemap for Google. */

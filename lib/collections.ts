@@ -415,7 +415,6 @@ export const SITE = {
 export const SOCIAL_LINKS = {
   facebook: 'https://www.facebook.com/etonsafaris/',
   x: 'https://x.com/etonsafaris',
-  tiktok: 'https://www.tiktok.com/@jena.safaris',
   youtube: 'https://www.youtube.com/channel/UCZNdr7OufsXNH45cEN19x7w',
   instagram: 'https://www.instagram.com/etonsafaris/',
   linkedin: 'https://www.linkedin.com/in/eton-safaris-93825a428',

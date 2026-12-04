@@ -191,10 +191,44 @@ export function recordCategoryTokens(record: RecordRow): string[] {
   return Array.from(new Set(tokens));
 }
 
+const CATEGORY_GENERIC_WORDS = new Set([
+  'uganda',
+  'kenya',
+  'tanzania',
+  'rwanda',
+  'botswana',
+  'namibia',
+  'zambia',
+  'zimbabwe',
+  'safari',
+  'safaris',
+  'tour',
+  'tours',
+  'holiday',
+  'holidays',
+  'package',
+  'packages',
+  'african',
+  'africa',
+  'day',
+  'days',
+  'trip',
+  'trips',
+  'national',
+  'park',
+]);
+
 function categoryWordStem(part: string): string {
   if (part.length > 4 && part.endsWith('ies')) return `${part.slice(0, -3)}y`;
   if (part.length > 4 && part.endsWith('s') && !part.endsWith('ss')) return part.slice(0, -1);
   return part;
+}
+
+function distinctiveCategoryParts(value: string): string[] {
+  return normalizeSlug(value)
+    .split('-')
+    .filter((part) => part.length > 3 && !CATEGORY_GENERIC_WORDS.has(part))
+    .flatMap((part) => [part, categoryWordStem(part)]);
 }
 
 export function matchesCategoryValue(record: RecordRow, value: string): boolean {
@@ -206,7 +240,7 @@ export function matchesCategoryValue(record: RecordRow, value: string): boolean 
     return true;
   }
   // Soft match: significant overlapping words (e.g. gorilla-trekking vs uganda-gorilla-trekking-safaris)
-  const targetParts = slugTarget.split('-').filter((part) => part.length > 3);
+  const targetParts = distinctiveCategoryParts(slugTarget);
   if (!targetParts.length) return false;
   const needed = Math.min(2, targetParts.length);
   return tokens.some((token) => {
@@ -294,14 +328,47 @@ export function findPlaceBySlug(places: RecordRow[], slug: string, countrySlug =
   return matches[0] || null;
 }
 
+function categoryIntent(value: string): 'gorilla' | 'chimp' | 'wildlife' | '' {
+  const text = value.toLowerCase();
+  if (/gorilla|mgahinga|bwindi/.test(text)) return 'gorilla';
+  if (/chimp/.test(text)) return 'chimp';
+  if (/wildlife|game drive|game-drive/.test(text)) return 'wildlife';
+  return '';
+}
+
+function tourTopicBlob(tour: RecordRow): string {
+  return [getRecordTitle(tour), pickString(tour, ['slug', 'seo_slug', 'category', 'category_name'])]
+    .join(' ')
+    .toLowerCase();
+}
+
+/** Gorilla, chimpanzee, and wildlife pages must not share one list. */
+export function tourFitsPublicCategory(tour: RecordRow, categoryText: string): boolean {
+  const wanted = categoryIntent(categoryText);
+  if (!wanted) return true;
+  const blob = tourTopicBlob(tour);
+  const gorillaPlace = /gorilla|mgahinga|bwindi/.test(blob);
+  const chimp = /chimp/.test(blob);
+  if (wanted === 'gorilla') return gorillaPlace;
+  if (wanted === 'chimp') return chimp && !gorillaPlace;
+  return /wildlife|game/.test(blob) && !gorillaPlace && !chimp;
+}
+
 export function filterToursByCategory(
   tours: RecordRow[],
   category: RecordRow | null,
   categorySlug = ''
 ): RecordRow[] {
-  if (category) return tours.filter((tour) => matchesCategory(tour, category));
-  if (categorySlug) return tours.filter((tour) => matchesCategoryValue(tour, categorySlug));
-  return tours;
+  const categoryText = `${category ? getRecordTitle(category) : ''} ${categorySlug}`;
+  const wanted = categoryIntent(categoryText);
+  const pool = wanted
+    ? tours.filter((tour) => tourFitsPublicCategory(tour, categoryText))
+    : category
+      ? tours.filter((tour) => matchesCategory(tour, category))
+      : categorySlug
+        ? tours.filter((tour) => matchesCategoryValue(tour, categorySlug))
+        : tours;
+  return pool;
 }
 
 /** Categories module: match the country field, or the country name in the category title. */

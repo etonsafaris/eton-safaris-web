@@ -2,7 +2,7 @@ export const COUNTRY_SPECIALISTS_LINE =
   'Our specialists can help you plan your trip, individually focusing on your tastes and interests, to the destinations below.';
 
 export const COUNTRY_HERO_TITLES: Record<string, string> = {
-  uganda: 'Uganda Gorilla Trekking Tours & Wildlife Safaris',
+  uganda: 'Uganda Safari Tours & Gorilla Trekking Packages',
   kenya: 'Kenya Safari Tours & Wildlife Holidays',
   tanzania: 'Tanzania Safari Tours, Serengeti & Kilimanjaro',
   rwanda: 'Rwanda Gorilla Trekking Tours & Wildlife Safaris',
@@ -22,11 +22,11 @@ export const COUNTRY_HERO_TITLES: Record<string, string> = {
 };
 
 export const COUNTRY_ARTICLE_HTML: Record<string, string> = {
-  uganda: `<h3>Uganda safari tours</h3>
-<p>Experience the beauty of this Country through Uganda safari tours, which offer stunning landscapes, diverse wildlife, and rich cultural experiences. Nestled in East Africa, Uganda is renowned for its incredible gorilla safaris, making it a must-visit destination for nature lovers and adventure seekers alike.</p>
-<p>One of the main highlights while on Uganda safari tours is the opportunity to encounter the high population of mountain gorillas. With over half of the world's gorilla population residing here, Uganda is rightly known as the "Pearl of Africa." Imagine trekking through lush rainforests, coming face-to-face with these majestic creatures in their natural habitat – an experience that will undoubtedly leave a lasting impression.</p>
-<p>Beyond the gorillas on Uganda safari tours, Uganda is home to an astonishing array of wildlife. From lions and elephants in Queen Elizabeth National Park to the magnificent Murchison Falls in Murchison Falls National Park, the country offers an abundance of thrilling safari experiences. Embark on exhilarating game drives, boat cruises, and chimpanzee tracking adventures to witness the rich biodiversity and immerse yourself in the wonders of the African wilderness while on Uganda safari tours.</p>
-<p>But Uganda safari tours don't just revolve around wildlife – they also allow for cultural immersion. Visit local communities, interact with welcoming locals, and learn about their traditions and way of life. While picking the Uganda Safari tours, you can explore the scenic landscapes, including the picturesque Lake Victoria and the Albertine Rift forests. Every moment spent in Uganda promises to be a feast for the senses.</p>`,
+  uganda: `<h2>Uganda safari tours</h2>
+<p>Uganda safari tours combine mountain gorilla trekking with chimpanzee tracking, savannah game drives, and the Nile. More than half of the world's remaining mountain gorillas live in Bwindi Impenetrable National Park and Mgahinga Gorilla National Park. A standard visit is one hour with a habituated family after a ranger briefing.</p>
+<p>The Pearl of Africa is also a wildlife country. Queen Elizabeth National Park is the place for the Kazinga Channel boat cruise and the tree-climbing lions of Ishasha. Murchison Falls National Park holds the Nile as it forces through a narrow gorge, with game tracks north and south of the river. Kibale National Park is the chimpanzee forest. Kidepo Valley and Lake Mburo cover the drier north and the acacia south.</p>
+<p>Most travellers book three to ten days. A short trip can be Bwindi alone, or Bwindi with Lake Bunyonyi. A week adds Kibale or Queen Elizabeth. Ten days can link Murchison Falls, Kibale, Queen Elizabeth, and the gorillas without packing two activities into one morning.</p>
+<p>Eton Safaris plans these routes privately from Wakiso, with a driver-guide, lodge nights on the road, and permits requested before you travel. Gorilla permits, park fees, and the hour with the family are set by the Uganda Wildlife Authority.</p>`,
   kenya: `<p>Kenya Safari Tours, Breathtaking Landscapes, Cultures, and Wildlife. Located in East Africa with a shoreline flanking the Indian Ocean, Kenya encompasses many landscapes savannahs, lakelands, the dramatic Great Rift Valley and mountain highlands too. It is home to the populous thriving animal populations, inclusive of lions, elephants and rhinos mostly viewed to Masai Mara Reserve (recognized for its annual wildebeest migrations) and Amboseli National Park (which gives breathtaking perspectives of Tanzania's 5,895 m Mt. Kilimanjaro).The reality that it straddles the equator with negligible seasonal temperature variance, makes best safari in Kenya the suitable year-spherical vacation spot for a mixture safari-and-seashore holiday. Seen because the sacred land of safari, Kenya has a unique enchantment from July to October. It is presently that the scene is about for one of the world’s maximum epic herbal wonders whilst nearly million wildebeest, zebra and gazelle go away the southern Serengeti, to Masai Mara from overdue June. The Masai Mara, collectively with Amboseli and Tsavo National Parks and the Chyulu Hills, gives notable year-spherical sport viewing inclusive of the legendary ‘Big Five’.</p>`,
   tanzania: `<p>Located in East Africa alongside the nice and cozy waters of the Indian Ocean, Luxury Tanzania safari tours boasts 3 of Africa’s best-recognized lakes – Lake Victoria in the north; Lake Tanganyika in the west; and Lake Nyasa in the south. Tanzania is thought of for its good-sized wilderness area such as the plains of the Serengeti National Park (a safari Mecca populated by the African Big 5 and Kilimanjaro National Park (Africa’s tallest mountain). Tropical islands are any other of Tanzania’s appeals. The island of Mafia has a marine park with whale sharks and coral reefs, which makeit one of all Africa’s most reliable traveler destinations. Known because the Spice Island, the lovely Arabic-stimulated Zanzibar has a wealthy lifestyle and history, coupled with idyllic white seashores hailed as a number of the world’s best.</p>`,
   rwanda: `<p>Rwanda is known as the land of a thousand hills — rolling scenery, calm hospitality, and some of Africa's most moving wildlife encounters. This compact East African country sits along the western arm of the Great Rift Valley, with Kigali as its vibrant capital.</p>
@@ -81,7 +81,9 @@ export function countryMetaDescription(slug: string, fallbackName: string) {
   const clean = `Plan ${name} gorilla trekking and wildlife safaris with Eton Safaris. Private routes, park time, and lodges matched to your dates.`;
   const article = countryArticleHtml(slug).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
   if (!article || repeatsPhrase(article)) return clean;
-  return article.length > 160 ? `${article.slice(0, 157).trim()}…` : article;
+  if (article.length <= 155) return article;
+  const cut = article.slice(0, 152).replace(/\s+\S*$/, '').trim();
+  return `${cut}…`;
 }
 
 export function countryArticleHtml(slug: string) {

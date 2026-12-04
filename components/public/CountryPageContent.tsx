@@ -11,8 +11,9 @@ import PageHero from '@/components/public/PageHero';
 import CountrySectionHeading from '@/components/public/CountrySectionHeading';
 import PlaceCard from '@/components/public/PlaceCard';
 import { countryPlacePath } from '@/lib/cms-routes';
-import { countryExploreListingPath, countryParksListingPath } from '@/lib/listing-paths';
-import { countryHeroImage, countryPageHeroTitle, isCountryPageShellCountry } from '@/lib/country-heroes';
+import { countryExploreListingPath } from '@/lib/listing-paths';
+import { countryHeroImage, isCountryPageShellCountry } from '@/lib/country-heroes';
+import { countryHeroTitle } from '@/lib/country-landing-copy';
 import { showExploreOnCountryPages, showParksOnCountryPages } from '@/lib/public-discovery-policy';
 import { categoryPublicSlug, countryCategoryPath, publicCountryLabel } from '@/lib/country-utils';
 import { useCmsPageReload } from '@/lib/use-cms-page-reload';
@@ -140,7 +141,11 @@ export default function CountryPageContent({
 
   const extras = parseCmsPageExtras(country, slug);
   const title = publicCountryLabel(country, slug);
-  const bannerTitle = countryPageHeroTitle(slug, country, heroTitle);
+  const adminHeadline = pickString(country || {}, ['tagline', 'headline']);
+  const bannerTitle =
+    String(heroTitle || '').trim() ||
+    (slug === 'uganda' ? 'Uganda Safari Tours' : countryHeroTitle(slug, title));
+  const heroSubtitle = adminHeadline && adminHeadline.toLowerCase() !== bannerTitle.toLowerCase() ? adminHeadline : '';
   const faqs = limitFaqs(extras.faqs, bestFaqsFor('country', { countrySlug: slug, countryName: title }));
   const visitTime = bestTimeToVisit(slug, title, extras.best_time_to_visit);
   const published = useEnsurePublishedAt('countries', country, extras.published_at);
@@ -175,6 +180,7 @@ export default function CountryPageContent({
     <>
       <PageHero
         title={bannerTitle}
+        subtitle={heroSubtitle || undefined}
         image={countryHeroImage(slug, country) || heroImage || undefined}
         variant="country"
         bestTime={visitTime}
@@ -250,11 +256,10 @@ export default function CountryPageContent({
             </div>
             <div className="mt-8 text-center">
               <Link
-                href={countryParksListingPath(slug)}
-                prefetch
+                href={`/destinations/${slug}#tour-packages`}
                 className="inline-flex rounded-full border-2 border-moss px-8 py-3 text-xs font-semibold uppercase tracking-widest text-moss hover:bg-moss hover:text-white"
               >
-                Other Parks
+                Safari packages
               </Link>
             </div>
           </div>

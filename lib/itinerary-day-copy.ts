@@ -420,7 +420,90 @@ export function publicTourOverview(options: {
     'A driver-guide stays with you from pickup to drop-off. The middle days follow the activities above, and the final morning is kept clear for the journey out.',
     'The first day is the transfer in. After that the itinerary follows the activities in order, with the night spent at the lodge on the route, and ends with departure after breakfast.',
   ];
-  return `<p>${escapeHtml(pick(leads, seed, 1))}</p><p>${escapeHtml(pick(follows, seed, 4))}</p>`;
+  const lead = pick(leads, seed, 1).replace(/\b(in [A-Za-z]+) \1\b/g, '$1');
+  const follow = pick(follows, seed, 4);
+  return `<p>${escapeHtml(lead)}</p><p>${escapeHtml(follow)}</p>`;
+}
+
+const PARK_SIGNATURES: { id: string; place: string; tour: RegExp; safe: RegExp; foreign: RegExp }[] = [
+  {
+    id: 'bwindi',
+    place: 'Bwindi Impenetrable National Park',
+    tour: /\bbwindi\b|\bmgahinga\b/,
+    safe: /gorilla|forest|bird|community|waterfall|batwa|arrival|departure|orientation|transfer|briefing/,
+    foreign: /kazinga|ishasha|tree-climbing|tree climbing|paraa|murchison|apoka|kidepo|kibale|chimp|crater|serengeti|mara|amboseli|ngorongoro|machame|game drive|balloon|beach/,
+  },
+  {
+    id: 'queen',
+    place: 'Queen Elizabeth National Park',
+    tour: /queen elizabeth|kazinga|ishasha/,
+    safe: /game|drive|kazinga|boat|lion|ishasha|bird|arrival|departure|orientation|transfer/,
+    foreign: /gorilla|bwindi|paraa|murchison|apoka|kidepo|kibale|chimp|serengeti|machame/,
+  },
+  {
+    id: 'murchison',
+    place: 'Murchison Falls National Park',
+    tour: /murchison|paraa/,
+    safe: /game|drive|nile|falls|boat|delta|arrival|departure|orientation|transfer/,
+    foreign: /gorilla|bwindi|kazinga|ishasha|apoka|kidepo|kibale|chimp|crater|serengeti|machame/,
+  },
+  {
+    id: 'kidepo',
+    place: 'Kidepo Valley National Park',
+    tour: /kidepo|apoka/,
+    safe: /game|drive|valley|nyangea|cultural|arrival|departure|orientation|transfer|hike|walk/,
+    foreign: /gorilla|bwindi|kazinga|paraa|murchison|kibale|chimp|serengeti|machame/,
+  },
+  {
+    id: 'kibale',
+    place: 'Kibale National Park',
+    tour: /\bkibale\b/,
+    safe: /chimp|forest|bird|walk|arrival|departure|orientation|transfer/,
+    foreign: /gorilla|kazinga|ishasha|paraa|murchison|apoka|kidepo|crater|serengeti|machame/,
+  },
+];
+
+const REPLACEMENTS: Record<string, string[]> = {
+  bwindi: ['Gorilla Trekking', 'Forest Walk', 'Birding', 'Community Visit', 'Waterfall Walk'],
+  queen: ['Game Drive', 'Kazinga Channel Boat Cruise', 'Ishasha Game Drive', 'Birding'],
+  murchison: ['Game Drive', 'Nile Boat Cruise', 'Top of the Falls', 'Delta Game Drive'],
+  kidepo: ['Game Drive', 'Valley Walk', 'Cultural Visit', 'Narus Valley Drive'],
+  kibale: ['Chimpanzee Tracking', 'Forest Walk', 'Birding', 'Bigodi Wetland Walk'],
+};
+
+/** Drop activities and lodges that belong to a different park than the tour title. */
+export function alignDaysToTour<T extends DayCopy>(days: T[], context: string): T[] {
+  const text = plainText(context).toLowerCase();
+  if (!text) return days;
+  const matched = PARK_SIGNATURES.filter((park) => park.tour.test(text));
+  if (matched.length !== 1) return days;
+  const park = matched[0];
+  const otherParksNamed = PARK_SIGNATURES.some((item) => item.id !== park.id && item.tour.test(text));
+  if (otherParksNamed) return days;
+  return days.map((day, index) => {
+    const title = plainText(day.title || '');
+    const lodge = plainText(day.accommodationPlan || day.accommodation_plan || '');
+    const foreignLodge =
+      (/apoka/.test(lodge.toLowerCase()) && park.id !== 'kidepo') ||
+      (/paraa/.test(lodge.toLowerCase()) && park.id !== 'murchison');
+    const foreignDay = park.foreign.test(title.toLowerCase());
+    if (!foreignDay && !foreignLodge) return day;
+    const nextTitle = foreignDay ? REPLACEMENTS[park.id][index % REPLACEMENTS[park.id].length] : title;
+    const nextLodge = foreignLodge ? `A lodge near ${park.place}` : lodge;
+    return {
+      ...day,
+      title: nextTitle,
+      accommodationPlan: nextLodge,
+      accommodation_plan: nextLodge,
+      description: writeDayDescription({
+        title: nextTitle,
+        place: park.place,
+        lodge: nextLodge,
+        index,
+        total: days.length,
+      }),
+    };
+  });
 }
 
 const HIGHLIGHT_JUNK =

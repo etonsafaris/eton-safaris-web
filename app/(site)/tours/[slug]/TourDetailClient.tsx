@@ -391,7 +391,10 @@ export default function TourDetailClient({
               </div>
             )}
 
-            <TourItinerary days={itineraries} />
+            <TourItinerary
+              days={itineraries}
+              context={`${getRecordTitle(tour)} ${pickString(tour, ['category', 'country', 'slug'])}`}
+            />
 
             {journeyDetails || journeyMap ? (
               <div>
@@ -413,7 +416,7 @@ export default function TourDetailClient({
                 bestFaqsFor('tour', {
                   countrySlug: countrySlug,
                   countryName,
-                  categoryTitle: pickString(tour, ['category', 'category_name', 'title']) || getRecordTitle(tour),
+                  categoryTitle: `${getRecordTitle(tour)} ${pickString(tour, ['category', 'category_name'])}`,
                   title: getRecordTitle(tour),
                 })
               )}
@@ -430,6 +433,23 @@ export default function TourDetailClient({
               <div className="relative border-b border-gray-100 px-5 py-4">
                 <span className="absolute left-0 top-0 h-0 w-0 border-r-[22px] border-t-[22px] border-r-transparent border-t-[#5bc787]" />
                 <h2 className="font-serif text-[28px] font-bold italic text-[#111]">Book this Tour</h2>
+                {pickString(tour, ['price']) ? (
+                  <p className="mt-2 text-sm font-semibold text-[#12352c]">From {pickString(tour, ['price'])}</p>
+                ) : null}
+                <p className="mt-2 text-sm text-[#333]">
+                  <a href={`/request-a-quote?tour=${encodeURIComponent(slug)}`} className="font-semibold text-[#00A651]">
+                    Request a quote
+                  </a>
+                  {' · '}
+                  <a
+                    href={`https://wa.me/${SITE.whatsapp}`}
+                    className="font-semibold text-[#00A651]"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    WhatsApp {SITE.phoneDisplay}
+                  </a>
+                </p>
               </div>
               <div className="space-y-3 px-5 py-4">
                 <input

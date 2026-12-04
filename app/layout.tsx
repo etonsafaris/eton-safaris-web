@@ -25,15 +25,7 @@ export const metadata: Metadata = {
     template: `%s | ${SITE.name}`,
   },
   description:
-    'Premier gorilla trekking, wildlife safaris, and tailor-made luxury expeditions across Uganda, Kenya, Tanzania, Rwanda, and beyond.',
-  keywords: [
-    'Uganda safari',
-    'gorilla trekking',
-    'Kenya safari',
-    'Tanzania safari',
-    'Rwanda gorilla trekking',
-    'Eton Safaris',
-  ],
+    'Uganda safari tours, gorilla trekking, and wildlife holidays with Eton Safaris, plus Kenya, Tanzania, and Rwanda routes.',
   applicationName: SITE.name,
   appleWebApp: {
     capable: true,

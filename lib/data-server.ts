@@ -1251,13 +1251,29 @@ export async function fetchCategoriesAssignedToCountry(
 export async function fetchToursForCountryLabel(countryLabel: string, limit = 25): Promise<RecordRow[]> {
   const label = String(countryLabel || '').trim();
   if (!label) return [];
-  const capped = Math.max(1, Math.min(limit, 25));
+  const capped = Math.max(1, Math.min(limit, 80));
   const like = `%${label}%`;
   try {
     const res = await db.query(
-      `SELECT ${TOUR_LIST_COLUMNS} FROM tours
-       WHERE country ILIKE $1 AND ${publicStandardTourSql()}
-       ORDER BY created_date DESC NULLS LAST
+      `SELECT ${TOUR_LIST_COLUMNS} FROM (
+         SELECT ${TOUR_LIST_COLUMNS},
+           ROW_NUMBER() OVER (
+             PARTITION BY CASE
+               WHEN COALESCE(duration_days, 0) BETWEEN 1 AND 3 THEN 1
+               WHEN COALESCE(duration_days, 0) BETWEEN 4 AND 5 THEN 2
+               WHEN COALESCE(duration_days, 0) BETWEEN 6 AND 7 THEN 3
+               WHEN COALESCE(duration_days, 0) BETWEEN 8 AND 10 THEN 4
+               ELSE 5
+             END
+             ORDER BY created_date DESC NULLS LAST
+           ) AS duration_bucket_row
+         FROM tours
+         WHERE country ILIKE $1 AND ${publicStandardTourSql()}
+           AND COALESCE(slug, '') !~ '(focus-across|guided-time|prices-focus|how-much-is|nambia|sland)'
+           AND COALESCE(title, '') !~* '(focus across|guided time|nambia)'
+       ) country_tours
+       WHERE duration_bucket_row <= 8
+       ORDER BY COALESCE(duration_days, 99) ASC
        LIMIT ${capped}`,
       [like]
     );
@@ -1279,11 +1295,11 @@ export async function fetchToursForCountryLabel(countryLabel: string, limit = 25
   }
 }
 
-/** The public Standard Tours for one country (up to 25). Category pages split this same list. */
-export async function fetchCountryToursForCategories(countryLabel: string, limit = 25): Promise<RecordRow[]> {
+/** The public Standard Tours for one country. Category pages split this same list. */
+export async function fetchCountryToursForCategories(countryLabel: string, limit = 80): Promise<RecordRow[]> {
   const label = String(countryLabel || '').trim();
   if (!label) return [];
-  const capped = Math.max(1, Math.min(limit, 25));
+  const capped = Math.max(1, Math.min(limit, 80));
   try {
     const rows = await queryWithColumnFallback(
       (cols) => ({

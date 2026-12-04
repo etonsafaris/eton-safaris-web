@@ -168,7 +168,7 @@ export default function ParkDetailClient({
                 ? `Explore These Amazing Safaris in ${countryLabel}`
                 : 'Explore Our Amazing Safaris'
             }
-            emptyMessage="Tour packages for this destination will appear here."
+            emptyMessage="Safari packages that include this park are listed on the tours page."
           />
         }
       >

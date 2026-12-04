@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { SITE, SITE_LOGO } from '@/lib/collections';
 import { publicCanonicalUrl } from '@/lib/seo-canonical';
 import { countryHeroImage } from '@/lib/country-heroes';
-import { fetchRecordByPublicSlug, getRecordImage, getRecordTitle, pickString } from '@/lib/data';
+import { fetchRecordByPublicSlug, getRecordImage, getRecordTitle, pickNumber, pickString } from '@/lib/data';
 import { isDeployableImageUrl } from '@/lib/public-image';
 import {
   buildDefaultJsonLd,
@@ -18,10 +18,53 @@ import {
 } from '@/lib/public-indexing';
 import { parseCmsPageExtras } from '@/lib/cms-page-model';
 import { clampPublicTitle } from '@/lib/public-title';
+import { readableTourName } from '@/lib/itinerary-day-copy';
 import { rethrowDynamicServerError } from '@/lib/safe-public-load';
 import { landingConversionCopy } from '@/lib/landing-page-copy';
 import { mergeFaqs } from '@/lib/default-faqs';
 import type { RecordRow } from '@/lib/types';
+
+function isStuffedTourLabel(input: string): boolean {
+  return /\b(focus|guided\s+time|prices?|across)\b/i.test(input || '');
+}
+
+function isWeakPublicDescription(text: string): boolean {
+  const value = String(text || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  if (value.length < 40) return true;
+  const lower = value.toLowerCase();
+  if (/premier (expedition company|tours and travel)/.test(lower)) return true;
+  if (lower.includes('tailor-made luxury expeditions')) return true;
+  if (lower.includes('curating immersive gorilla')) return true;
+  return false;
+}
+
+function polishPublicDescription(primary: string, fallback: string): string {
+  const backup = String(fallback || '').replace(/\s+/g, ' ').trim();
+  const candidate = !isWeakPublicDescription(primary) ? String(primary || '') : backup || String(primary || '');
+  const value = candidate.replace(/\s+/g, ' ').trim();
+  if (value.length <= 155) return value;
+  const cut = value.slice(0, 152).replace(/\s+\S*$/, '').trim();
+  return cut.endsWith('…') ? cut : `${cut}…`;
+}
+
+function publicHeading(input: string): string {
+  const text = String(input || '').replace(/\s+/g, ' ').trim();
+  if (!text) return text;
+  const base = isStuffedTourLabel(text) ? readableTourName(text) : text;
+  if (/[A-Z]/.test(base)) return base;
+  return base.replace(/\b[a-z]/g, (char) => char.toUpperCase());
+}
+
+function tourMetaDescription(record: RecordRow): string {
+  const heading = publicHeading(getRecordTitle(record));
+  const country = pickString(record, ['country']);
+  const days = pickNumber(record, ['duration_days', 'days', 'duration']);
+  const dayLabel = days > 0 ? `${days}-day ` : '';
+  let text = `${dayLabel}${heading} with Eton Safaris${country ? ` in ${country}` : ''}. Lodges, transfers, and the day's activities are set around your travel dates.`;
+  text = text.replace(/\s+/g, ' ').trim();
+  if (text.length > 155) text = `${text.slice(0, 152).replace(/\s+\S*$/, '').trim()}…`;
+  return text;
+}
 
 function absoluteUrl(path: string) {
   return publicCanonicalUrl(path);
@@ -49,8 +92,8 @@ function safeCanonical(values: SeoValues, path: string) {
       : raw.startsWith('/')
         ? absoluteUrl(raw)
         : pageUrl;
-    const chosen = pathnameOf(resolved) === pathnameOf(pageUrl) ? resolved : pageUrl;
-    return chosen.replace(/:\/\/etonsafaris\.com/i, '://www.etonsafaris.com');
+    const samePath = pathnameOf(resolved) === pathnameOf(pageUrl) ? resolved : pageUrl;
+    return samePath.replace(/:\/\/etonsafaris\.com/i, '://www.etonsafaris.com');
   } catch {
     return pageUrl;
   }
@@ -70,12 +113,16 @@ export function metadataFromSeo(
     image?: string;
   }
 ): Metadata {
-  const title = clampPublicTitle(values.seo_title || options.title || SITE.name);
-  const description = values.meta_description || options.description || SITE.about.slice(0, 155);
+  const rawTitle = values.seo_title || options.title || SITE.name;
+  const title = clampPublicTitle(publicHeading(rawTitle));
+  const description = polishPublicDescription(
+    values.meta_description,
+    options.description || SITE.about.slice(0, 155)
+  );
   const image = safeImageUrl(values.social_image_url || options.image || SITE_LOGO);
   const canonical = safeCanonical(values, options.path);
   const ogTitle = clampPublicTitle(values.og_title || title);
-  const ogDescription = values.og_description || description;
+  const ogDescription = polishPublicDescription(values.og_description, description);
   const privatePath = isPrivateSeoPath(options.path);
   const index = !privatePath && values.robots_index !== false;
   const follow = !privatePath && values.robots_follow !== false;
@@ -85,7 +132,6 @@ export function metadataFromSeo(
       absolute: title,
     },
     description,
-    keywords: values.focus_keywords?.length ? values.focus_keywords : undefined,
     robots: {
       index,
       follow,
@@ -203,7 +249,7 @@ export function jsonLdFromRecord(
   const graph = buildDefaultJsonLd(values, {
     title,
     description: description.slice(0, 220),
-    url: absoluteUrl(options.path),
+    url: values.canonical_url || absoluteUrl(options.path),
     image:
       values.social_image_url ||
       (options.schemaHint === 'TouristDestination'
@@ -262,18 +308,22 @@ export async function publicRecordMetadata(
       values.robots_index = indexable;
       if (indexable) values.robots_follow = true;
     }
-    const baseTitle = values.seo_title || getRecordTitle(record);
+    const baseTitle = publicHeading(values.seo_title || getRecordTitle(record));
     const parkName = table === 'accommodations' ? stayParkLabel(record as RecordRow) : '';
     const title =
-      parkName && !baseTitle.toLowerCase().includes(parkName.toLowerCase())
-        ? `${baseTitle} | ${parkName}`
-        : baseTitle;
+      parkName && !baseTitle.toLowerCase().includes(parkName.toLowerCase()) ? `${baseTitle} | ${parkName}` : baseTitle;
     const plain =
       values.meta_description ||
       pickString(record, ['excerpt', 'description', 'content']).replace(/<[^>]+>/g, ' ').trim();
+    if (isWeakPublicDescription(values.meta_description)) values.meta_description = '';
+    if (isWeakPublicDescription(values.og_description)) values.og_description = '';
+    if (isStuffedTourLabel(values.seo_title)) values.seo_title = publicHeading(values.seo_title);
     const country = pickString(record, ['country']);
-    const descriptionParts = [plain, parkName ? `Near ${parkName}` : '', country ? `in ${country}` : ''].filter(Boolean);
-    const description = descriptionParts.join(' · ').slice(0, 160);
+    const composed =
+      options.contentType === 'tour'
+        ? tourMetaDescription(record as RecordRow)
+        : [plain, parkName ? `Near ${parkName}` : '', country ? `in ${country}` : ''].filter(Boolean).join(' · ');
+    const description = isWeakPublicDescription(plain) ? composed : plain;
     return metadataFromSeo(values, {
       title,
       description,

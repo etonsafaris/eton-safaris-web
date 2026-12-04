@@ -5,6 +5,7 @@ import {
 } from '@/lib/cms-public-cache';
 /** All loaders delegate to `@/lib/data-server` → `getAivenPool()` (same pool as admin). */
 import { countrySlugFromLanding, landingSlugForCountry, matchCmsRecord, pageAliases } from '@/lib/cms-routes';
+import { isLowQualityGeneratedTour } from '@/lib/tour-quality';
 import { normalizeSlug } from '@/lib/country-utils';
 import { unstable_cache } from 'next/cache';
 import {
@@ -35,6 +36,7 @@ import {
   fetchCountryToursForCategories,
   fetchToursForCountryLabel,
   fetchCountryBySlugFast,
+  fetchParksForCountry,
   fetchCategoriesAssignedToCountry,
   fetchStandardToursForCategory,
   findRecordBySlug,
@@ -421,7 +423,7 @@ export async function loadCountryPageData(slug: string) {
   const normalized = normalizeSlug(slug);
   try {
     return await cachedPublic(
-      ['country-page-data-v34-lists', normalized],
+      ['country-page-data-v35-parks', normalized],
       ['collection:countries', 'collection:categories', 'collection:tours', `country:${normalized}`],
       async () => {
         const data = await loadCountryPageDataInner(normalized);
@@ -470,13 +472,16 @@ async function loadCountryPageDataInner(
 ): Promise<CountryPageData | null> {
   const countryLabel = countryLabelFromSlug(slug) || slug;
 
-  const [countryMeta, assignedCategories, tourRows] = await Promise.all([
+  const [countryMeta, assignedCategories, tourRows, parkRows] = await Promise.all([
     withTimeout(fetchCountryBySlugFast(slug), COUNTRY_PAGE_QUERY_MS, null),
     withTimeout(fetchCategoriesAssignedToCountry(countryLabel, 24), COUNTRY_PAGE_QUERY_MS, [] as RecordRow[]),
-    withTimeout(fetchToursForCountryLabel(countryLabel, 25), COUNTRY_PAGE_QUERY_MS, [] as RecordRow[]),
+    withTimeout(fetchToursForCountryLabel(countryLabel, 40), COUNTRY_PAGE_QUERY_MS, [] as RecordRow[]),
+    withTimeout(fetchParksForCountry(countryLabel, 12, undefined, slug), COUNTRY_PAGE_QUERY_MS, [] as RecordRow[]),
   ]);
 
-  const tours = (tourRows ?? []).filter((row) => !isGoogleOnlyTour(row) && isPubliclyVisibleRecord(row));
+  const tours = (tourRows ?? []).filter(
+    (row) => !isGoogleOnlyTour(row) && isPubliclyVisibleRecord(row) && !isLowQualityGeneratedTour(row)
+  );
 
   let country: RecordRow | null =
     countryMeta && isPubliclyVisibleRecord(countryMeta) ? countryMeta : null;
@@ -490,7 +495,7 @@ async function loadCountryPageDataInner(
     .filter((row) => categoryMatchesCountry(row, slug));
   const countryName =
     (country ? publicCountryLabel(country, slug) : '') || countryLabelFromSlug(slug) || slug;
-  const parks: RecordRow[] = [];
+  const parks = (parkRows ?? []).filter((row) => row && isPubliclyVisibleRecord(row)).slice(0, 12);
   const places: RecordRow[] = [];
 
   const matchedTours = (tours ?? []).filter((row) => matchesCountry(row, slug));
@@ -1060,7 +1065,11 @@ async function loadCategoryPageDataLive(countrySlug: string, categorySlug: strin
         COUNTRY_LIST_MS,
         [] as RecordRow[]
       );
-      const extra = (directTours ?? []).filter((row) => !isGoogleOnlyTour(row));
+      const extra = filterToursByCategory(
+        (directTours ?? []).filter((row) => !isGoogleOnlyTour(row) && !isLowQualityGeneratedTour(row)),
+        category,
+        categoryName || categorySlug
+      );
       if (extra.length > tours.length) tours = extra;
     }
 
@@ -1105,7 +1114,7 @@ export async function loadCategoryPageData(countrySlug: string, categorySlug: st
   const cat = normalizeSlug(categorySlug);
   try {
     return await cachedPublic(
-      ['category-page-v5-from-country', bare, cat],
+      ['category-page-v6-split', bare, cat],
       ['collection:categories', 'collection:tours', `category:${bare}:${cat}`],
       async () => {
         const data = await loadCategoryPageDataLive(countrySlug, categorySlug);

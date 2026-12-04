@@ -8,6 +8,7 @@ import {
 } from '@/lib/data';
 import { isDeployableImageUrl } from '@/lib/public-image';
 import { seoValuesFromRecord } from '@/lib/seo';
+import { isLowQualityGeneratedTour } from '@/lib/tour-quality';
 import type { RecordRow } from '@/lib/types';
 
 export type IndexableContentKind = 'tour' | 'park' | 'stay' | 'place' | 'article' | 'category' | 'country' | 'page';
@@ -101,6 +102,7 @@ export function shouldIndexPublicRecord(record: RecordRow, kind: IndexableConten
     const token = robots.trim().toLowerCase();
     if (['false', 'no', 'noindex', 'nofollow'].includes(token)) return false;
   }
+  if (kind === 'tour' && isLowQualityGeneratedTour(record)) return false;
   return true;
 }
 
