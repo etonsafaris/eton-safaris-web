@@ -9,6 +9,8 @@ import {
   fetchCollectionRecordById as fetchCollectionRecordByIdServer,
   fetchFeaturedTours as fetchFeaturedToursServer,
   fetchParksForCountry as fetchParksForCountryServer,
+  fetchPlacesForCountry as fetchPlacesForCountryServer,
+  fetchStaysForCountry as fetchStaysForCountryServer,
   fetchRecordByPublicSlug as fetchRecordByPublicSlugServer,
   fetchStaysForPark as fetchStaysForParkServer,
   fetchToursForCountryLabel as fetchToursForCountryLabelServer,
@@ -26,6 +28,8 @@ export {
   fetchCollectionRecordById as fetchCollectionRecordByIdServer,
   fetchFeaturedTours as fetchFeaturedToursServer,
   fetchParksForCountry as fetchParksForCountryServer,
+  fetchPlacesForCountry as fetchPlacesForCountryServer,
+  fetchStaysForCountry as fetchStaysForCountryServer,
   fetchRecordByPublicSlug as fetchRecordByPublicSlugServer,
   fetchStaysForPark as fetchStaysForParkServer,
   fetchToursForCountryLabel as fetchToursForCountryLabelServer,
@@ -176,6 +180,16 @@ export async function resolvePublicTours(options?: { country?: string; limit?: n
     if (byCountry.length) return byCountry;
   }
   return keep(await fetchFeaturedTours(capped));
+}
+
+export async function fetchPlacesForCountry(countryLabel: string, limit = 12, countrySlug?: string) {
+  if (!browser()) return fetchPlacesForCountryServer(countryLabel, limit, countrySlug);
+  return [] as RecordRow[];
+}
+
+export async function fetchStaysForCountry(countryLabel: string, limit = 12, countrySlug?: string) {
+  if (!browser()) return fetchStaysForCountryServer(countryLabel, limit, countrySlug);
+  return [] as RecordRow[];
 }
 
 export async function fetchParksForCountry(

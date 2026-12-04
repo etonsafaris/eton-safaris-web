@@ -53,6 +53,7 @@ export const EMPTY_COUNTRY_PAGE = {
   tours: [] as RecordRow[],
   parks: [] as RecordRow[],
   places: [] as RecordRow[],
+  stays: [] as RecordRow[],
 };
 
 export const EMPTY_TOUR_DETAIL = { tour: null as RecordRow | null, related: [] as RecordRow[] };

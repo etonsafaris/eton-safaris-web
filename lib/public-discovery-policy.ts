@@ -34,9 +34,9 @@ export function showParksOnCountryPages(): boolean {
   return true;
 }
 
-/** Country pages do not list explore places. Detail URLs stay in the sitemap for Google. */
+/** Country pages list the explore places saved for that country. */
 export function showExploreOnCountryPages(): boolean {
-  return false;
+  return true;
 }
 
 export function showStaysOnParkPages(): boolean {

@@ -41,6 +41,7 @@ export default async function DestinationCountryPage({ params }: { params: { slu
         initialTours={loaded.tours}
         initialParks={loaded.parks}
         initialPlaces={loaded.places}
+        initialStays={loaded.stays}
       />
     </PublicShellServer>
   );

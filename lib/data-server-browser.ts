@@ -195,6 +195,14 @@ export async function fetchParksForCountry(): Promise<RecordRow[]> {
   return [];
 }
 
+export async function fetchPlacesForCountry(): Promise<RecordRow[]> {
+  return [];
+}
+
+export async function fetchStaysForCountry(): Promise<RecordRow[]> {
+  return [];
+}
+
 export async function fetchRecordByPublicSlug(): Promise<RecordRow | null> {
   return null;
 }

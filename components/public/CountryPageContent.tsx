@@ -11,7 +11,6 @@ import PageHero from '@/components/public/PageHero';
 import CountrySectionHeading from '@/components/public/CountrySectionHeading';
 import PlaceCard from '@/components/public/PlaceCard';
 import { countryPlacePath } from '@/lib/cms-routes';
-import { countryExploreListingPath } from '@/lib/listing-paths';
 import { countryHeroImage, isCountryPageShellCountry } from '@/lib/country-heroes';
 import { countryHeroTitle } from '@/lib/country-landing-copy';
 import { ugandaParkRecords } from '@/lib/uganda-parks';
@@ -49,6 +48,7 @@ type CountryPageContentProps = {
   initialTours?: RecordRow[];
   initialParks?: RecordRow[];
   initialPlaces?: RecordRow[];
+  initialStays?: RecordRow[];
   /** False on the Suspense shell so empty copy does not flash before CMS rows arrive. */
   contentReady?: boolean;
 };
@@ -72,6 +72,7 @@ export default function CountryPageContent({
   initialTours = EMPTY_ROWS,
   initialParks = EMPTY_ROWS,
   initialPlaces = EMPTY_ROWS,
+  initialStays = EMPTY_ROWS,
   contentReady = true,
 }: CountryPageContentProps) {
   const [country, setCountry] = useState<RecordRow | null>(countryProp);
@@ -79,6 +80,7 @@ export default function CountryPageContent({
   const [tours, setTours] = useState<RecordRow[]>(initialTours);
   const [parks, setParks] = useState<RecordRow[]>(initialParks);
   const [places, setPlaces] = useState<RecordRow[]>(initialPlaces);
+  const [stays, setStays] = useState<RecordRow[]>(initialStays);
   const hasServerLists = initialCategories.length > 0 || initialTours.length > 0;
   const router = useRouter();
   const [ready, setReady] = useState(hasServerLists);
@@ -89,7 +91,8 @@ export default function CountryPageContent({
     if (initialTours.length) setTours(initialTours);
     if (initialParks.length) setParks(initialParks);
     if (initialPlaces.length) setPlaces(initialPlaces);
-  }, [countryProp, initialCategories, initialTours, initialParks, initialPlaces]);
+    if (initialStays.length) setStays(initialStays);
+  }, [countryProp, initialCategories, initialTours, initialParks, initialPlaces, initialStays]);
 
   useEffect(() => {
     const warm = () => {
@@ -122,6 +125,7 @@ export default function CountryPageContent({
         tours?: RecordRow[];
         parks?: RecordRow[];
         places?: RecordRow[];
+        stays?: RecordRow[];
       }>(`/api/public/country-page?slug=${encodeURIComponent(slug)}`);
       if (!body) return;
       if (body.country && (body.country.id || !isCountryPageShellCountry(body.country))) {
@@ -133,6 +137,7 @@ export default function CountryPageContent({
       if (body.tours?.length) setTours(body.tours);
       if (showParksOnCountryPages() && body.parks?.length) setParks(body.parks);
       if (showExploreOnCountryPages() && body.places?.length) setPlaces(body.places);
+      if (body.stays?.length) setStays(body.stays);
     } catch (error) {
       console.error('[Country page] Live refresh failed:', error);
     } finally {
@@ -240,7 +245,7 @@ export default function CountryPageContent({
         </div>
       </section>
 
-      {showParksOnCountryPages() && parkCards.length > 0 ? (
+      {showParksOnCountryPages() ? (
         <section className="bg-[#f3f3f3] px-4 py-12">
           <div className="mx-auto max-w-[1200px]">
             <CountrySectionHeading>National Parks in {title}</CountrySectionHeading>
@@ -265,6 +270,11 @@ export default function CountryPageContent({
                 itemsPerView={{ sm: 1, md: 2, lg: 4 }}
                 instant
                 autoPlayMs={5000}
+                emptyMessage={
+                  contentReady && ready && parkCards.length === 0
+                    ? `No national parks are listed for ${title} yet.`
+                    : undefined
+                }
               />
             </div>
             <div className="mt-8 text-center">
@@ -279,8 +289,42 @@ export default function CountryPageContent({
         </section>
       ) : null}
 
-      {showExploreOnCountryPages() && (places?.length ?? 0) > 0 ? (
-        <section className="bg-white px-4 py-12">
+      <section className="bg-white px-4 py-12">
+        <div className="mx-auto max-w-[1200px]">
+          <CountrySectionHeading>Places to stay in {title}</CountrySectionHeading>
+          <div className="mt-8">
+            <Carousel
+              items={(stays ?? []).map((stay, index) => {
+                if (!stay) return null;
+                const staySlug = publicRecordSlug(stay);
+                return (
+                  <PlaceCard
+                    key={String(stay?.id ?? index)}
+                    href={staySlug ? `/accommodations/${staySlug}` : '/tours'}
+                    image={getRecordImage(stay) || undefined}
+                    title={getRecordTitle(stay)}
+                    location={pickString(stay, ['location', 'country'])}
+                    description={recordCardBlurb(stay)}
+                    record={stay}
+                    cta="View Lodge"
+                  />
+                );
+              })}
+              itemsPerView={{ sm: 1, md: 2, lg: 4 }}
+              instant
+              autoPlayMs={5200}
+              emptyMessage={
+                contentReady && ready && (stays?.length ?? 0) === 0
+                  ? `No lodges are listed for ${title} yet.`
+                  : undefined
+              }
+            />
+          </div>
+        </div>
+      </section>
+
+      {showExploreOnCountryPages() ? (
+        <section className="bg-[#f3f3f3] px-4 py-12">
           <div className="mx-auto max-w-[1200px]">
             <CountrySectionHeading>Explore {title}</CountrySectionHeading>
             <div className="mt-8">
@@ -305,11 +349,16 @@ export default function CountryPageContent({
                 itemsPerView={{ sm: 1, md: 2, lg: 4 }}
                 instant
                 autoPlayMs={5400}
+                emptyMessage={
+                  contentReady && ready && (places?.length ?? 0) === 0
+                    ? `No extra places are listed for ${title} yet.`
+                    : undefined
+                }
               />
             </div>
             <div className="mt-8 text-center">
               <Link
-                href={countryExploreListingPath(slug)}
+                href={`/tours?destination=${encodeURIComponent(slug)}`}
                 prefetch
                 className="inline-flex rounded-full border-2 border-moss px-8 py-3 text-xs font-semibold uppercase tracking-widest text-moss hover:bg-moss hover:text-white"
               >

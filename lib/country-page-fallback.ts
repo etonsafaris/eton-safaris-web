@@ -7,6 +7,7 @@ export type CountryPageData = {
   tours: RecordRow[];
   parks: RecordRow[];
   places: RecordRow[];
+  stays: RecordRow[];
 };
 
 export const EMPTY_COUNTRY_PAGE_DATA: CountryPageData = {
@@ -15,6 +16,7 @@ export const EMPTY_COUNTRY_PAGE_DATA: CountryPageData = {
   tours: [],
   parks: [],
   places: [],
+  stays: [],
 };
 
 export function isCountryPageDataSparse(data: CountryPageData): boolean {
@@ -22,7 +24,8 @@ export function isCountryPageDataSparse(data: CountryPageData): boolean {
     data.categories.length === 0 &&
     data.tours.length === 0 &&
     data.parks.length === 0 &&
-    data.places.length === 0
+    data.places.length === 0 &&
+    (data.stays || []).length === 0
   );
 }
 
