@@ -1282,11 +1282,11 @@ export async function fetchToursForCountryLabel(
      WHERE ${where} AND ${publicStandardTourSql()} AND ${quality}
      ORDER BY created_date DESC NULLS LAST
      LIMIT ${capped}`;
-  const queryLimited = (text: string, values: unknown[]) =>
+  const queryLimited = (text: string, values: unknown[], timeoutMs = 25000) =>
     withPgClient(async (client) => {
       await client.query('BEGIN');
       try {
-        await client.query(`SET LOCAL statement_timeout = '16000'`);
+        await client.query(`SET LOCAL statement_timeout = '${Math.max(1000, Math.min(timeoutMs, 25000))}'`);
         const res = await client.query(text, values);
         await client.query('COMMIT');
         return res;
@@ -1299,8 +1299,15 @@ export async function fetchToursForCountryLabel(
         throw error;
       }
     });
+  const fastSql = `SELECT ${TOUR_LIST_COLUMNS} FROM tours
+     WHERE country = $1 AND ${publicStandardTourSql()}
+     ORDER BY created_date DESC NULLS LAST
+     LIMIT ${capped}`;
   try {
-    const res = await queryLimited(listSql(`country ILIKE $1`), [like]);
+    const exact = await queryLimited(fastSql, [label], 8000);
+    const exactRows = publishedTourRows(exact.rows as RecordRow[], capped);
+    if (exactRows.length) return exactRows;
+    const res = await queryLimited(listSql(`country ILIKE $1`), [like], 25000);
     const rows = publishedTourRows(res.rows as RecordRow[], capped);
     if (rows.length || !wide) return rows;
     const wider = await queryLimited(

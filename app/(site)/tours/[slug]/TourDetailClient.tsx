@@ -23,7 +23,7 @@ import {
 } from '@/lib/data';
 import { useEnsurePublishedAt } from '@/lib/use-ensure-published-at';
 import { destinationPublicPath, titleFromPublicSlug } from '@/lib/cms-routes';
-import { publicHighlightLines, publicTourOverview, readableTourName } from '@/lib/itinerary-day-copy';
+import { outlineDaysForTour, publicHighlightLines, publicTourOverview, readableTourName } from '@/lib/itinerary-day-copy';
 import { triggerNotFound } from '@/lib/client-not-found';
 import { publicBodyHtml } from '@/lib/embedded-content';
 import PublicHtml from '@/components/public/PublicHtml';
@@ -48,12 +48,16 @@ import { parseCmsPageExtras } from '@/lib/cms-page-model';
 function tourOverviewHtml(tour: RecordRow): string {
   const stored = visibleRecordHtml(tour, ['description', 'content', 'excerpt']) || '';
   const days = parseItinerariesFromRecord(tour);
+  const outlined =
+    days.length > 0
+      ? days
+      : outlineDaysForTour(`${getRecordTitle(tour)} ${pickString(tour, ['category', 'country', 'slug'])}`);
   return publicTourOverview({
     stored,
     title: getRecordTitle(tour),
     country: pickString(tour, ['country']),
-    dayCount: pickNumber(tour, ['duration_days']) || days.length,
-    dayTitles: days.map((day) => day.title || ''),
+    dayCount: pickNumber(tour, ['duration_days']) || outlined.length,
+    dayTitles: outlined.map((day) => day.title || ''),
   });
 }
 
@@ -147,14 +151,18 @@ export default function TourDetailClient({
     };
   }, [tour, related.length]);
 
-  const itineraries = useMemo(() => parseItinerariesFromRecord(tour), [tour]);
+  const itineraries = useMemo(() => {
+    const saved = parseItinerariesFromRecord(tour);
+    if (saved.length || !tour) return saved;
+    return outlineDaysForTour(`${getRecordTitle(tour)} ${pickString(tour, ['category', 'country', 'slug'])}`);
+  }, [tour]);
   const highlights = useMemo(
     () =>
       publicHighlightLines(
         splitContentList(pickStoredString(tour || {}, ['highlights'])).map(stripPublicMoney).filter(Boolean),
-        parseItinerariesFromRecord(tour).map((day) => day.title || ''),
+        itineraries.map((day) => day.title || ''),
       ),
-    [tour]
+    [tour, itineraries]
   );
   const includes = useMemo(
     () => splitContentList(pickStoredString(tour || {}, ['price_includes'])).map(stripPublicMoney).filter(Boolean),

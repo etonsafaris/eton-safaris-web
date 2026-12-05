@@ -3,7 +3,7 @@
 import { ChevronDown } from 'lucide-react';
 import { publicBodyHtml } from '@/lib/embedded-content';
 import PublicHtml from '@/components/public/PublicHtml';
-import { alignDaysToTour, uniqueDayTitles } from '@/lib/itinerary-day-copy';
+import { alignDaysToTour, outlineDaysForTour, uniqueDayTitles } from '@/lib/itinerary-day-copy';
 import { stripPublicMoney } from '@/lib/public-money';
 import type { ItineraryDay } from '@/lib/itinerary';
 
@@ -14,7 +14,8 @@ export default function TourItinerary({
   days?: ItineraryDay[] | null;
   context?: string;
 }) {
-  const safeDays = alignDaysToTour(uniqueDayTitles(Array.isArray(days) ? days.filter(Boolean) : []), context);
+  const saved = uniqueDayTitles(Array.isArray(days) ? days.filter(Boolean) : []);
+  const safeDays = alignDaysToTour(saved.length ? saved : outlineDaysForTour(context), context);
   if (!safeDays.length) return null;
 
   return (

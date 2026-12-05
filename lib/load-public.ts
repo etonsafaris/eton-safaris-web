@@ -481,10 +481,10 @@ async function loadCountryPageDataInner(
 
   // Country, tours, then categories. Extra park and lodge queries were pushing
   // the request past the host limit, so some countries rendered with no tours.
-  const countryMeta = await withTimeout(fetchCountryBySlugFast(slug), 8000, null);
+  const countryMeta = await withTimeout(fetchCountryBySlugFast(slug), 5000, null);
   const tourRows = await withTimeout(
     fetchToursForCountryLabel(countryLabel, 25, false),
-    18000,
+    26000,
     [] as RecordRow[]
   );
   const assignedCategories = tourRows.length
