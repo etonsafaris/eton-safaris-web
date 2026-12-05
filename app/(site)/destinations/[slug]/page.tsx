@@ -11,6 +11,7 @@ import type { RecordRow } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
+export const maxDuration = 30;
 export const dynamicParams = true;
 
 export function generateStaticParams() {
