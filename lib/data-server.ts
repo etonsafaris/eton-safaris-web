@@ -1,6 +1,6 @@
 import { unstable_cache } from 'next/cache';
 import { CMS_PUBLIC_CACHE_TAG, CMS_PUBLIC_REVALIDATE_SECONDS } from '@/lib/cms-public-cache';
-import { db } from '@/lib/supabase/pool';
+import { db, withPgClient } from '@/lib/supabase/pool';
 import {
   extractEmbeddedContent,
   stripEmbeddedContent,
@@ -1282,14 +1282,28 @@ export async function fetchToursForCountryLabel(
      WHERE ${where} AND ${publicStandardTourSql()} AND ${quality}
      ORDER BY created_date DESC NULLS LAST
      LIMIT ${capped}`;
+  const queryLimited = (text: string, values: unknown[]) =>
+    withPgClient(async (client) => {
+      await client.query('BEGIN');
+      try {
+        await client.query(`SET LOCAL statement_timeout = '7000'`);
+        const res = await client.query(text, values);
+        await client.query('COMMIT');
+        return res;
+      } catch (error) {
+        try {
+          await client.query('ROLLBACK');
+        } catch {
+          /* the timed-out statement already ended the transaction */
+        }
+        throw error;
+      }
+    });
   try {
-    const exact = await db.query(listSql(`lower(btrim(COALESCE(country, ''))) = lower($1)`), [label]);
-    const exactRows = publishedTourRows(exact.rows as RecordRow[], capped);
-    if (exactRows.length) return exactRows;
-    const res = await db.query(listSql(`country ILIKE $1`), [like]);
+    const res = await queryLimited(listSql(`country ILIKE $1`), [like]);
     const rows = publishedTourRows(res.rows as RecordRow[], capped);
     if (rows.length || !wide) return rows;
-    const wider = await db.query(
+    const wider = await queryLimited(
       listSql(
         `(COALESCE(destination::text, '') ILIKE $1 OR COALESCE(category::text, '') ILIKE $1 OR COALESCE(slug, '') ILIKE $1 OR COALESCE(title, '') ILIKE $1)`
       ),
@@ -1297,6 +1311,11 @@ export async function fetchToursForCountryLabel(
     );
     return publishedTourRows(wider.rows as RecordRow[], capped);
   } catch (error: any) {
+    const message = String(error?.message || '');
+    if (!/column .* does not exist/i.test(message)) {
+      console.error('[Aiven] fetchToursForCountryLabel failed:', message);
+      return [];
+    }
     try {
       const res = await db.query(
         `SELECT id,title,slug,seo_slug,country,category,duration_days,price,image_url,created_date
