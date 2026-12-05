@@ -37,9 +37,6 @@ import {
   fetchCountryToursForCategories,
   fetchToursForCountryLabel,
   fetchCountryBySlugFast,
-  fetchParksForCountry,
-  fetchPlacesForCountry,
-  fetchStaysForCountry,
   fetchCategoriesAssignedToCountry,
   fetchStandardToursForCategory,
   findRecordBySlug,
@@ -58,11 +55,6 @@ import { NAV_COUNTRIES, OTHER_DESTINATIONS } from '@/lib/collections';
 import { HOME_PAGE_SLUG, parseHomePageContent, type HomePageContent } from '@/lib/home-page-content';
 import { mergePublicDestinations, type PublicDestination } from '@/lib/public-destinations';
 import { isNextProductionBuild, skipStaticGenerationDuringBuild } from '@/lib/build-phase';
-import {
-  showExploreOnCountryPages,
-  showParksOnCountryPages,
-  showStaysOnCountryPages,
-} from '@/lib/public-discovery-policy';
 import {
   EMPTY_COUNTRY_PAGE_DATA,
   withCountryPageFallback,
@@ -487,32 +479,20 @@ async function loadCountryPageDataInner(
     };
   }
 
-  // One connection at a time. Parallel reads were timing out together and
-  // saving a country page with no photo, categories, or tours.
-  const countryMeta = await withTimeout(fetchCountryBySlugFast(slug), COUNTRY_PAGE_QUERY_MS, null);
-  let tourRows = await withTimeout(fetchToursForCountryLabel(countryLabel, 25), COUNTRY_PAGE_QUERY_MS, [] as RecordRow[]);
-  if (!tourRows.length) {
-    await new Promise((resolve) => setTimeout(resolve, 400));
-    tourRows = await withTimeout(fetchToursForCountryLabel(countryLabel, 25), COUNTRY_PAGE_QUERY_MS, [] as RecordRow[]);
-  }
-  const assignedCategories = await withTimeout(
-    fetchCategoriesAssignedToCountry(countryLabel, 24),
-    COUNTRY_PAGE_QUERY_MS,
+  // Country, tours, then categories. Extra park and lodge queries were pushing
+  // the request past the host limit, so some countries rendered with no tours.
+  const countryMeta = await withTimeout(fetchCountryBySlugFast(slug), 6000, null);
+  const tourRows = await withTimeout(
+    fetchToursForCountryLabel(countryLabel, 25),
+    6000,
     [] as RecordRow[]
   );
-  const countryId = countryMeta ? String(countryMeta.id || '') : '';
-  const showParks = showParksOnCountryPages();
-  const showPlaces = showExploreOnCountryPages();
-  const showStays = showStaysOnCountryPages();
-  const parkRows = showParks
-    ? await withTimeout(fetchParksForCountry(countryLabel, 12, countryId || undefined, slug), 4000, [] as RecordRow[])
+  const assignedCategories = tourRows.length
+    ? await withTimeout(fetchCategoriesAssignedToCountry(countryLabel, 24), 4000, [] as RecordRow[])
     : [];
-  const placeRows = showPlaces
-    ? await withTimeout(fetchPlacesForCountry(countryLabel, 12, slug), 4000, [] as RecordRow[])
-    : [];
-  const stayRows = showStays
-    ? await withTimeout(fetchStaysForCountry(countryLabel, 12, slug), 4000, [] as RecordRow[])
-    : [];
+  const parkRows: RecordRow[] = [];
+  const placeRows: RecordRow[] = [];
+  const stayRows: RecordRow[] = [];
 
   const tours = (tourRows ?? []).filter(
     (row) => !isGoogleOnlyTour(row) && isPubliclyVisibleRecord(row) && !isLowQualityGeneratedTour(row)
