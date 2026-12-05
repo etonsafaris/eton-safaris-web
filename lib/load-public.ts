@@ -483,12 +483,12 @@ async function loadCountryPageDataInner(
   // the request past the host limit, so some countries rendered with no tours.
   const countryMeta = await withTimeout(fetchCountryBySlugFast(slug), 6000, null);
   const tourRows = await withTimeout(
-    fetchToursForCountryLabel(countryLabel, 25),
-    6000,
+    fetchToursForCountryLabel(countryLabel, 25, false),
+    8000,
     [] as RecordRow[]
   );
   const assignedCategories = tourRows.length
-    ? await withTimeout(fetchCategoriesAssignedToCountry(countryLabel, 24), 4000, [] as RecordRow[])
+    ? await withTimeout(fetchCategoriesAssignedToCountry(countryLabel, 24), 2500, [] as RecordRow[])
     : [];
   const parkRows: RecordRow[] = [];
   const placeRows: RecordRow[] = [];

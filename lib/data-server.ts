@@ -1267,7 +1267,11 @@ function publicTourQualitySql(countryLabel: string): string {
 }
 
 /** Country-scoped tour cards — one limited read, not a window over every matching row. */
-export async function fetchToursForCountryLabel(countryLabel: string, limit = 25): Promise<RecordRow[]> {
+export async function fetchToursForCountryLabel(
+  countryLabel: string,
+  limit = 25,
+  wide = true
+): Promise<RecordRow[]> {
   const label = String(countryLabel || '').trim();
   if (!label) return [];
   const capped = Math.max(1, Math.min(limit, 80));
@@ -1276,17 +1280,15 @@ export async function fetchToursForCountryLabel(countryLabel: string, limit = 25
   const listSql = (where: string) =>
     `SELECT ${TOUR_LIST_COLUMNS} FROM tours
      WHERE ${where} AND ${publicStandardTourSql()} AND ${quality}
-     ORDER BY CASE
-       WHEN COALESCE(duration_days, 99) BETWEEN 1 AND 5 THEN 0
-       WHEN COALESCE(duration_days, 99) BETWEEN 6 AND 7 THEN 1
-       ELSE 2
-     END,
-     created_date DESC NULLS LAST
+     ORDER BY created_date DESC NULLS LAST
      LIMIT ${capped}`;
   try {
+    const exact = await db.query(listSql(`lower(btrim(COALESCE(country, ''))) = lower($1)`), [label]);
+    const exactRows = publishedTourRows(exact.rows as RecordRow[], capped);
+    if (exactRows.length) return exactRows;
     const res = await db.query(listSql(`country ILIKE $1`), [like]);
     const rows = publishedTourRows(res.rows as RecordRow[], capped);
-    if (rows.length) return rows;
+    if (rows.length || !wide) return rows;
     const wider = await db.query(
       listSql(
         `(COALESCE(destination::text, '') ILIKE $1 OR COALESCE(category::text, '') ILIKE $1 OR COALESCE(slug, '') ILIKE $1 OR COALESCE(title, '') ILIKE $1)`
