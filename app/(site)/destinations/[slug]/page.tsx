@@ -1,4 +1,3 @@
-import { unstable_noStore as noStore } from 'next/cache';
 import { permanentRedirect } from 'next/navigation';
 import CountryPageContent from '@/components/public/CountryPageContent';
 import PublicShellServer from '@/components/public/PublicShellServer';
@@ -12,7 +11,6 @@ import type { RecordRow } from '@/lib/types';
 
 export const revalidate = 900;
 export const dynamicParams = true;
-export const maxDuration = 60;
 
 export function generateStaticParams() {
   return [];
@@ -23,7 +21,6 @@ export default async function DestinationCountryPage({ params }: { params: { slu
   if (!slug || !isDedicatedLandingCountry(slug)) permanentRedirect('/destinations');
   const name = countryLabelFromSlug(slug) || slug;
   const loaded = await loadCountryPageData(slug);
-  if (!loaded.tours?.length) noStore();
   const country = (loaded.country || {
     name,
     title: countryHeroTitle(slug, name),

@@ -109,7 +109,6 @@ function getEdgeSql(): Sql {
       connection: {
         application_name: 'eton-safaris-web',
         default_transaction_read_only: 'off',
-        statement_timeout: process.env.VERCEL ? '8000' : '20000',
       },
     });
   }
