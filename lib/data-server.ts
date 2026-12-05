@@ -1,5 +1,6 @@
 import { unstable_cache } from 'next/cache';
 import { CMS_PUBLIC_CACHE_TAG, CMS_PUBLIC_REVALIDATE_SECONDS } from '@/lib/cms-public-cache';
+import { isNextProductionBuild } from '@/lib/build-phase';
 import { db, withPgClient } from '@/lib/supabase/pool';
 import {
   extractEmbeddedContent,
@@ -1273,7 +1274,7 @@ export async function fetchToursForCountryLabel(
   wide = true
 ): Promise<RecordRow[]> {
   const label = String(countryLabel || '').trim();
-  if (!label) return [];
+  if (!label || isNextProductionBuild()) return [];
   const capped = Math.max(1, Math.min(limit, 80));
   const like = `%${label}%`;
   const quality = publicTourQualitySql(label);
@@ -1307,7 +1308,7 @@ export async function fetchToursForCountryLabel(
     const exact = await queryLimited(fastSql, [label], 8000);
     const exactRows = publishedTourRows(exact.rows as RecordRow[], capped);
     if (exactRows.length) return exactRows;
-    const res = await queryLimited(listSql(`country ILIKE $1`), [like], 25000);
+    const res = await queryLimited(listSql(`country ILIKE $1`), [like], wide ? 12000 : 8000);
     const rows = publishedTourRows(res.rows as RecordRow[], capped);
     if (rows.length || !wide) return rows;
     const wider = await queryLimited(
