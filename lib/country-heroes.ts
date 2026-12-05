@@ -2,7 +2,7 @@ import { countrySlugFromLanding } from '@/lib/cms-routes';
 import { parseCmsPageExtras } from '@/lib/cms-page-model';
 import { normalizeSlug } from '@/lib/country-utils';
 import { getPublicRecordImage } from '@/lib/content-image';
-import { OFFICIAL_COUNTRY_HERO_PATHS } from '@/lib/official-country-assets';
+import { OFFICIAL_COUNTRY_HERO_PATHS, officialCountryHeroPath } from '@/lib/official-country-assets';
 import { getRecordTitle, pickString } from '@/lib/data';
 import {
   isStoredCmsMediaPath,
@@ -75,12 +75,12 @@ export function enrichCountryRecordForPublicPage(
   const extras = parseCmsPageExtras(record, countrySlug);
   const tagline =
     pickString(record, ['tagline', 'headline']) || String(extras.hero_title || '').trim();
-  const image = countryAdminFeaturedImage(record);
+  const image = countryAdminFeaturedImage(record) || officialCountryHeroPath(countrySlug);
   return {
     ...record,
     slug: pickString(record, ['slug']) || countrySlug,
     tagline: tagline || record.tagline,
-    ...(image ? { image_url: image } : {}),
+    image_url: image,
   };
 }
 
@@ -88,8 +88,7 @@ export function enrichCountryRecordForPublicPage(
 export function countryHeroImage(slug?: string | null, record?: RecordRow | null): string | null {
   const featured = countryAdminFeaturedImage(record);
   if (featured) return featured;
-  void slug;
-  return '/images/official-default-safari.jpg';
+  return officialCountryHeroPath(resolveCountrySlug(slug, record));
 }
 
 /**

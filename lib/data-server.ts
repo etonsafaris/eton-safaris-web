@@ -1288,7 +1288,9 @@ export async function fetchToursForCountryLabel(countryLabel: string, limit = 25
     const rows = publishedTourRows(res.rows as RecordRow[], capped);
     if (rows.length) return rows;
     const wider = await db.query(
-      listSql(`(COALESCE(destination::text, '') ILIKE $1 OR COALESCE(title, '') ILIKE $1)`),
+      listSql(
+        `(COALESCE(destination::text, '') ILIKE $1 OR COALESCE(category::text, '') ILIKE $1 OR COALESCE(slug, '') ILIKE $1 OR COALESCE(title, '') ILIKE $1)`
+      ),
       [like]
     );
     return publishedTourRows(wider.rows as RecordRow[], capped);
