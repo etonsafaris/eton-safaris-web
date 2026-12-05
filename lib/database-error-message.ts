@@ -61,7 +61,7 @@ export function formatDatabaseErrorMessage(raw: unknown): string {
     return 'Database login failed. In Aiven Console reset or copy the PostgreSQL password, update DATABASE_URL in .env.local and Vercel, then restart or redeploy.';
   }
 
-  if (/too many clients|connection slots|database is busy/i.test(lower)) {
+  if (/too many clients|connection slots|database is busy|reserved for roles/i.test(lower)) {
     return 'Database is busy. Wait a few seconds and click Retry.';
   }
 

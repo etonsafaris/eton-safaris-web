@@ -30,14 +30,25 @@ export async function recordDashboardNotice(input: DashboardNotice) {
     created_at: now,
   };
 
-  let result = await saveWithColumnFallback('notifications', payload, { client });
+  let result: Awaited<ReturnType<typeof saveWithColumnFallback>>;
+  try {
+    result = await saveWithColumnFallback('notifications', payload, { client });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Could not save the notification.';
+    console.error('[Notifications] Failed to save dashboard notice:', message);
+    return { data: null, error: { message } };
+  }
   if (result.error) {
-    // Minimal fallback if some unread columns are missing from the table.
-    result = await saveWithColumnFallback(
-      'notifications',
-      { title, message, category, status: 'Unread' },
-      { client }
-    );
+    try {
+      result = await saveWithColumnFallback(
+        'notifications',
+        { title, message, category, status: 'Unread' },
+        { client }
+      );
+    } catch (error) {
+      const messageText = error instanceof Error ? error.message : result.error.message;
+      return { data: null, error: { message: messageText } };
+    }
   }
   if (result.error) {
     console.error('[Notifications] Failed to save dashboard notice:', result.error);

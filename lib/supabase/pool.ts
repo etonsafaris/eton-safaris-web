@@ -67,8 +67,12 @@ export function isDatabaseConfigured(): boolean {
 /** Aiven free tier Γëê 20 connections ΓÇö cap per isolate/process. */
 export const AIVEN_POOL_HARD_CAP = 15;
 
-/** Allow a few concurrent public reads — serializing every query made every page crawl. */
-const DEFAULT_POOL_MAX = process.env.VERCEL ? 4 : 6;
+/**
+ * Aiven's free database allows about 20 connections for the whole site.
+ * Each Vercel instance must keep a single short-lived connection, or login
+ * and the admin modules fail with "remaining connection slots are reserved".
+ */
+const DEFAULT_POOL_MAX = process.env.VERCEL ? 1 : 6;
 
 const POOL_MAX = Math.max(
   1,
@@ -97,9 +101,9 @@ function getEdgeSql(): Sql {
     global._aivenSql = postgres(connectionString, {
       ssl: 'require',
       max: POSTGRES_MAX,
-      idle_timeout: process.env.VERCEL ? 5 : 20,
-      connect_timeout: 2,
-      max_lifetime: process.env.VERCEL ? 60 : 60 * 5,
+      idle_timeout: process.env.VERCEL ? 1 : 20,
+      connect_timeout: process.env.VERCEL ? 8 : 10,
+      max_lifetime: process.env.VERCEL ? 15 : 60 * 5,
       prepare: false,
       fetch_types: false,
       connection: {

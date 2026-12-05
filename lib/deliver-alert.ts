@@ -25,9 +25,15 @@ export async function deliverIncomingAlert(input: IncomingAlert) {
   const recordDashboard = input.recordDashboard !== false;
   const emailAdmin = input.emailAdmin !== false;
 
-  const recorded = recordDashboard
-    ? await recordDashboardNotice({ title, message, category })
-    : { data: null, error: null };
+  let recorded: Awaited<ReturnType<typeof recordDashboardNotice>> = { data: null, error: null };
+  if (recordDashboard) {
+    try {
+      recorded = await recordDashboardNotice({ title, message, category });
+    } catch (error) {
+      const messageText = error instanceof Error ? error.message : 'Could not save the notification.';
+      recorded = { data: null, error: { message: messageText } };
+    }
+  }
 
   const adminResult = emailAdmin
     ? await sendEmail({
@@ -51,6 +57,15 @@ export async function deliverIncomingAlert(input: IncomingAlert) {
       to: [guestEmail],
       skipAdminCopy: true,
     });
+  }
+
+  if (recordDashboard && recorded.error) {
+    try {
+      recorded = await recordDashboardNotice({ title, message, category });
+    } catch (error) {
+      const messageText = error instanceof Error ? error.message : recorded.error.message;
+      recorded = { data: null, error: { message: messageText } };
+    }
   }
 
   const emailed = Boolean(adminResult.emailed);

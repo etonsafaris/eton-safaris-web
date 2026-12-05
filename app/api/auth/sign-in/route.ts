@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic';
 
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { formatDatabaseErrorMessage } from '@/lib/database-error-message';
 import { isOwnerAdminEmail } from '@/lib/inbox';
 
 function encode(value: unknown) {
@@ -20,10 +21,15 @@ export async function POST(request: Request) {
     const configuredEmail = String(process.env.ADMIN_EMAIL || '').trim().toLowerCase();
     const configuredPassword = process.env.ADMIN_PASSWORD || '';
     let row: Record<string, unknown> | undefined;
-    const client = createAdminClient();
-    const result = await client.from('registered_agents').select('*').ilike('email', email).limit(1);
-    if (result.error) throw new Error(result.error.message);
-    row = result.data?.[0] as Record<string, unknown> | undefined;
+    let lookupError = '';
+    try {
+      const client = createAdminClient();
+      const result = await client.from('registered_agents').select('*').ilike('email', email).limit(1);
+      if (result.error) lookupError = result.error.message;
+      else row = result.data?.[0] as Record<string, unknown> | undefined;
+    } catch (error) {
+      lookupError = error instanceof Error ? error.message : 'Database is busy.';
+    }
     const storedPassword = String(row?.password || row?.password_hash || '');
     const ownerLogin = isOwnerAdminEmail(email) && email === configuredEmail;
 
@@ -46,6 +52,8 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'Invalid email or password' }, { status: 401 });
       }
       row = row || { id: `owner-${email}`, email, role: 'Admin', is_active: true };
+    } else if (lookupError) {
+      return NextResponse.json({ error: formatDatabaseErrorMessage(lookupError) }, { status: 503 });
     } else {
       return NextResponse.json({ error: 'Invalid email or password' }, { status: 401 });
     }
@@ -66,6 +74,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ session: { access_token: token, user } });
   } catch (error) {
     console.error('[Auth] Aiven sign-in failed:', error);
-    return NextResponse.json({ error: 'Sign-in service is temporarily unavailable' }, { status: 503 });
+    return NextResponse.json({ error: formatDatabaseErrorMessage(error) }, { status: 503 });
   }
 }
