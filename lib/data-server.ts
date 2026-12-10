@@ -1268,7 +1268,7 @@ export async function fetchToursForCountryLabel(
     withPgClient(async (client) => {
       await client.query('BEGIN');
       try {
-        await client.query(`SET LOCAL statement_timeout = '2000'`);
+        await client.query(`SET LOCAL statement_timeout = '16000'`);
         const res = await client.query(text, values);
         await client.query('COMMIT');
         return res;
