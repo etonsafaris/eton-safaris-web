@@ -9,7 +9,9 @@ import { countryLabelFromSlug } from '@/lib/country-utils';
 import { preloadPublicHero } from '@/lib/preload-public-hero';
 import type { RecordRow } from '@/lib/types';
 
-export const revalidate = 300;
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+export const maxDuration = 30;
 export const dynamicParams = true;
 
 export function generateStaticParams() {
