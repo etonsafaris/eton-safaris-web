@@ -1,6 +1,5 @@
 import { unstable_cache } from 'next/cache';
 import { CMS_PUBLIC_CACHE_TAG, CMS_PUBLIC_REVALIDATE_SECONDS } from '@/lib/cms-public-cache';
-import { isNextProductionBuild } from '@/lib/build-phase';
 import { db, withPgClient } from '@/lib/supabase/pool';
 import {
   extractEmbeddedContent,
@@ -22,6 +21,7 @@ import { blocksWithoutMedia } from '@/lib/content-blocks';
 import { matchesCountry } from '@/lib/country-utils';
 import { stayMatchesParkLoose } from '@/lib/park-stay-match';
 import { enrichTourListForCards, sortToursWithImagesFirst } from '@/lib/tour-list-images';
+import { uniqueTourCopies } from '@/lib/tour-quality';
 import type { RecordRow } from '@/lib/types';
 
 // Server-side record thumbnails — same admin-only rules as the public site.
@@ -891,7 +891,8 @@ export function publicStandardTourSql(): string {
 }
 
 function publishedTourRows(rows: RecordRow[], limit: number) {
-  return rows.filter((row) => isPublishedRecord(row) && !isGoogleOnlyTour(row)).slice(0, limit);
+  const visible = rows.filter((row) => isPublishedRecord(row) && !isGoogleOnlyTour(row));
+  return uniqueTourCopies(visible).slice(0, limit);
 }
 
 function prepareHomeTourList(rows: RecordRow[], limit: number) {
@@ -1248,25 +1249,6 @@ export async function fetchCategoriesAssignedToCountry(
   return [];
 }
 
-/** Cheap exclusions. The regex scan was timing out and leaving whole country pages blank. */
-function publicTourQualitySql(countryLabel: string): string {
-  const parts = [
-    `COALESCE(slug, '') NOT ILIKE '%focus-across%'`,
-    `COALESCE(slug, '') NOT ILIKE '%guided-time%'`,
-    `COALESCE(slug, '') NOT ILIKE '%prices-focus%'`,
-    `COALESCE(slug, '') NOT ILIKE '%how-much-is%'`,
-    `COALESCE(slug, '') NOT ILIKE '%nambia%'`,
-    `COALESCE(title, '') NOT ILIKE '%focus across%'`,
-    `COALESCE(title, '') NOT ILIKE '%guided time%'`,
-    `COALESCE(title, '') NOT ILIKE '%nambia%'`,
-  ];
-  if (/\b(kenya|amboseli|mafia)\b/i.test(countryLabel)) {
-    parts.push(`COALESCE(title, '') NOT ILIKE '%gorilla%'`);
-    parts.push(`COALESCE(slug, '') NOT ILIKE '%gorilla%'`);
-  }
-  return parts.join(' AND ');
-}
-
 /** Country-scoped tour cards — one limited read, not a window over every matching row. */
 export async function fetchToursForCountryLabel(
   countryLabel: string,
@@ -1274,20 +1256,19 @@ export async function fetchToursForCountryLabel(
   wide = true
 ): Promise<RecordRow[]> {
   const label = String(countryLabel || '').trim();
-  if (!label || isNextProductionBuild()) return [];
+  if (!label) return [];
   const capped = Math.max(1, Math.min(limit, 80));
   const like = `%${label}%`;
-  const quality = publicTourQualitySql(label);
   const listSql = (where: string) =>
     `SELECT ${TOUR_LIST_COLUMNS} FROM tours
-     WHERE ${where} AND ${publicStandardTourSql()} AND ${quality}
+     WHERE ${where} AND ${publicStandardTourSql()}
      ORDER BY created_date DESC NULLS LAST
      LIMIT ${capped}`;
-  const queryLimited = (text: string, values: unknown[], timeoutMs = 25000) =>
+  const queryLimited = (text: string, values: unknown[]) =>
     withPgClient(async (client) => {
       await client.query('BEGIN');
       try {
-        await client.query(`SET LOCAL statement_timeout = '${Math.max(1000, Math.min(timeoutMs, 25000))}'`);
+        await client.query(`SET LOCAL statement_timeout = '16000'`);
         const res = await client.query(text, values);
         await client.query('COMMIT');
         return res;
@@ -1300,15 +1281,8 @@ export async function fetchToursForCountryLabel(
         throw error;
       }
     });
-  const fastSql = `SELECT ${TOUR_LIST_COLUMNS} FROM tours
-     WHERE country = $1 AND ${publicStandardTourSql()}
-     ORDER BY created_date DESC NULLS LAST
-     LIMIT ${capped}`;
   try {
-    const exact = await queryLimited(fastSql, [label], 8000);
-    const exactRows = publishedTourRows(exact.rows as RecordRow[], capped);
-    if (exactRows.length) return exactRows;
-    const res = await queryLimited(listSql(`country ILIKE $1`), [like], wide ? 12000 : 8000);
+    const res = await queryLimited(listSql(`country ILIKE $1`), [like]);
     const rows = publishedTourRows(res.rows as RecordRow[], capped);
     if (rows.length || !wide) return rows;
     const wider = await queryLimited(

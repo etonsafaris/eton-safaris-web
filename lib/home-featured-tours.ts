@@ -1,5 +1,5 @@
 import { canonicalCountrySlug, matchesCountry } from '@/lib/country-utils';
-import { isLowQualityGeneratedTour } from '@/lib/tour-quality';
+import { uniqueTourCopies } from '@/lib/tour-quality';
 import { hasPublicTourImage } from '@/lib/content-image';
 import { getRecordTitle, pickString } from '@/lib/data';
 import type { RecordRow } from '@/lib/types';
@@ -115,8 +115,8 @@ export function orderHomeFeaturedTours(tours: RecordRow[], limit = 12): RecordRo
 /** Popular Tours section: featured East Africa rows first, else any published East Africa tour. */
 export function selectHomePopularTours(tours: RecordRow[], limit = 12): RecordRow[] {
   try {
-    const list = ((tours ?? []).filter((row) => row && typeof row === 'object') as RecordRow[]).filter(
-      (tour) => !isLowQualityGeneratedTour(tour)
+    const list = uniqueTourCopies(
+      (tours ?? []).filter((row) => row && typeof row === 'object') as RecordRow[]
     );
     const eastPool = filterEastAfricaTours(list);
     if (!eastPool.length) return [];

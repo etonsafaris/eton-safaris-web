@@ -34,7 +34,6 @@ export function coreSitemapEntries(_now = new Date()): MetadataRoute.Sitemap {
   return [
     sitemapEntry('', null, 1, 'daily'),
     sitemapEntry('/tours', null, 0.9),
-    sitemapEntry('/tours/compare', null, 0.7),
     sitemapEntry('/safari-updates', null, 0.8),
     sitemapEntry('/gallery', null, 0.6),
     sitemapEntry('/contact', null, 0.8),

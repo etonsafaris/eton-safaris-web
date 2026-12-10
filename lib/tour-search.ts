@@ -12,6 +12,7 @@ import {
 import { matchesCategoryValue } from '@/lib/country-utils';
 import { publicCardImageSrc } from '@/lib/public-image';
 import { durationBounds, tourLengthDays } from '@/lib/tour-length';
+import { uniqueTourCopies } from '@/lib/tour-quality';
 import type { RecordRow } from '@/lib/types';
 
 function tokens(value: string): string[] {
@@ -100,8 +101,9 @@ export function searchPublishedTours(
   const dest = destination.trim().toLowerCase();
   const cat = decodeURIComponent(category).trim().toLowerCase().replace(/-/g, ' ');
 
-  return tours
-    .filter((tour) => isPublishedRecord(tour) && !isGoogleOnlyTour(tour))
+  return uniqueTourCopies(
+    tours.filter((tour) => isPublishedRecord(tour) && !isGoogleOnlyTour(tour))
+  )
     .filter((tour) => {
       if (dest && dest !== 'all destinations') {
         const country = pickString(tour, ['country', 'destination']).toLowerCase();

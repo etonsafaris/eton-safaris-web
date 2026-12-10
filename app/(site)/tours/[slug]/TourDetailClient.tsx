@@ -23,7 +23,7 @@ import {
 } from '@/lib/data';
 import { useEnsurePublishedAt } from '@/lib/use-ensure-published-at';
 import { destinationPublicPath, titleFromPublicSlug } from '@/lib/cms-routes';
-import { outlineDaysForTour, publicHighlightLines, publicTourOverview, readableTourName } from '@/lib/itinerary-day-copy';
+import { publicHighlightLines, publicTourOverview, readableTourName } from '@/lib/itinerary-day-copy';
 import { triggerNotFound } from '@/lib/client-not-found';
 import { publicBodyHtml } from '@/lib/embedded-content';
 import PublicHtml from '@/components/public/PublicHtml';
@@ -44,20 +44,17 @@ import { useCmsLive } from '@/lib/cms-live';
 import PageFaqList from '@/components/public/PageFaqList';
 import { bestFaqsFor, limitFaqs } from '@/lib/best-faqs';
 import { parseCmsPageExtras } from '@/lib/cms-page-model';
+import { uniqueTourCopies } from '@/lib/tour-quality';
 
 function tourOverviewHtml(tour: RecordRow): string {
   const stored = visibleRecordHtml(tour, ['description', 'content', 'excerpt']) || '';
   const days = parseItinerariesFromRecord(tour);
-  const outlined =
-    days.length > 0
-      ? days
-      : outlineDaysForTour(`${getRecordTitle(tour)} ${pickString(tour, ['category', 'country', 'slug'])}`);
   return publicTourOverview({
     stored,
     title: getRecordTitle(tour),
     country: pickString(tour, ['country']),
-    dayCount: pickNumber(tour, ['duration_days']) || outlined.length,
-    dayTitles: outlined.map((day) => day.title || ''),
+    dayCount: pickNumber(tour, ['duration_days']) || days.length,
+    dayTitles: days.map((day) => day.title || ''),
   });
 }
 
@@ -120,7 +117,7 @@ export default function TourDetailClient({
           limit: 12,
           excludeId: published.id != null ? String(published.id) : undefined,
         });
-        if (relatedRows.length) setRelated(relatedRows);
+        if (relatedRows.length) setRelated(uniqueTourCopies(relatedRows));
       } catch (error) {
         console.error('[Tour detail] Failed to load tour:', error);
         if (!serverGate.current) triggerNotFound('tour fetch error');
@@ -143,7 +140,7 @@ export default function TourDetailClient({
       .then((rows) => {
         if (cancelled || !rows.length) return;
         const others = rows.filter((row) => String(row.id || '') !== String(tour.id || ''));
-        if (others.length) setRelated(others.slice(0, 12));
+        if (others.length) setRelated(uniqueTourCopies(others).slice(0, 12));
       })
       .catch((error) => console.error('[Tour detail] More tours failed:', error));
     return () => {
@@ -151,18 +148,14 @@ export default function TourDetailClient({
     };
   }, [tour, related.length]);
 
-  const itineraries = useMemo(() => {
-    const saved = parseItinerariesFromRecord(tour);
-    if (saved.length || !tour) return saved;
-    return outlineDaysForTour(`${getRecordTitle(tour)} ${pickString(tour, ['category', 'country', 'slug'])}`);
-  }, [tour]);
+  const itineraries = useMemo(() => parseItinerariesFromRecord(tour), [tour]);
   const highlights = useMemo(
     () =>
       publicHighlightLines(
         splitContentList(pickStoredString(tour || {}, ['highlights'])).map(stripPublicMoney).filter(Boolean),
-        itineraries.map((day) => day.title || ''),
+        parseItinerariesFromRecord(tour).map((day) => day.title || ''),
       ),
-    [tour, itineraries]
+    [tour]
   );
   const includes = useMemo(
     () => splitContentList(pickStoredString(tour || {}, ['price_includes'])).map(stripPublicMoney).filter(Boolean),

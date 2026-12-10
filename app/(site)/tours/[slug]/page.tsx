@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { permanentRedirect } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import TourDetailClient from './TourDetailClient';
 import PublicPageLoader from '@/components/public/PublicPageLoader';
 import PublicShellServer from '@/components/public/PublicShellServer';
@@ -28,6 +28,7 @@ async function TourDetailReady({ slug }: { slug: string }) {
   let related: Awaited<ReturnType<typeof loadTourDetail>>['related'] = [];
   try {
     const loaded = await loadTourDetail(slug);
+    if ('missing' in loaded && loaded.missing) notFound();
     tour = loaded.tour;
     related = loaded.related ?? [];
   } catch (error) {

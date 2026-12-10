@@ -17,6 +17,7 @@ import {
 } from '@/lib/public-indexing';
 import { coreSitemapEntries, sitemapEntry } from '@/lib/sitemap-core';
 import { db } from '@/lib/supabase/pool';
+import { uniqueTourCopies } from '@/lib/tour-quality';
 import type { RecordRow } from '@/lib/types';
 import { isNextProductionBuild } from '@/lib/build-phase';
 
@@ -27,8 +28,9 @@ export const maxDuration = 60;
 
 const SITEMAP_QUERY_MS = 8000;
 const SITEMAP_TOTAL_MS = 50000;
-const TOUR_SITEMAP_LIMIT = 8000;
 const CATALOG_SITEMAP_LIMIT = 3000;
+
+const PRIVATE_SITEMAP_PATH = /^\/(admin|login|dashboard|payment|invite|quote|landing|api|agents|verify|tours\/compare)(\/|$)/;
 
 export { coreSitemapEntries } from '@/lib/sitemap-core';
 
@@ -113,6 +115,13 @@ function dedupeSitemap(items: MetadataRoute.Sitemap): MetadataRoute.Sitemap {
   const seen = new Set<string>();
   return (items || []).filter((item) => {
     if (!item?.url || seen.has(item.url)) return false;
+    try {
+      const path = new URL(item.url).pathname;
+      if (PRIVATE_SITEMAP_PATH.test(path)) return false;
+      if (!item.url.startsWith('https://www.etonsafaris.com')) return false;
+    } catch {
+      return false;
+    }
     seen.add(item.url);
     return true;
   });
@@ -137,7 +146,13 @@ async function fetchCatalog(tables: string | string[], extraSelect = '', limit =
 async function buildSitemapLive(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
   const [tours, parks, stays, posts, places, pages, categories, countries] = await Promise.all([
-    fetchCatalog('tours', '', TOUR_SITEMAP_LIMIT),
+    withBudget(
+      sitemapQuery(
+        `SELECT id, title, slug, seo_slug, country, created_date, updated_date FROM tours LIMIT 4000`
+      ).then((rows) => uniqueTourCopies(rows)),
+      SITEMAP_QUERY_MS,
+      [] as RecordRow[]
+    ),
     fetchCatalog(['national_park', 'national_parks', 'parks']),
     fetchCatalog('accommodations'),
     fetchCatalog('safari_updates'),

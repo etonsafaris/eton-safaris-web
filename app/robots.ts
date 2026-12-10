@@ -46,11 +46,7 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ['/admin', '/login', '/dashboard', '/payment', '/invite', '/quote'],
       },
     ],
-    sitemap: [
-      'https://www.etonsafaris.com/sitemap.xml',
-      'https://www.etonsafaris.com/api/public/sitemap',
-      'https://www.etonsafaris.com/sitemap-core.xml',
-    ],
+    sitemap: 'https://www.etonsafaris.com/sitemap.xml',
     host: 'https://www.etonsafaris.com',
   };
 }
