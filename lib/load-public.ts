@@ -73,7 +73,7 @@ function staticDetailBuildLimit() {
 /** Cap public DB waits so a slow Aiven round-trip cannot stall every page. */
 const PUBLIC_QUERY_MS = 900;
 /** Country and category pages need the full category and tour lists, not a timed-out empty set. */
-const COUNTRY_LIST_MS = 8000;
+const COUNTRY_LIST_MS = 2500;
 
 const FAKE_STAY_SLUG_RE =
   /-(river|savannah|forest|hilltop|horizon|baobab|mist|sunset|valley|lagoon|canyon|plateau|oasis|crest|trail)-(luxury|safari)-(lodge|camp|hotel|bandas)(-|$)/i;
@@ -351,7 +351,7 @@ async function loadToursPageDataLive(limit = 24, offset = 0) {
     const [tourPage, categories, countries] = await Promise.all([
       withTimeout(
         fetchCollectionPage('tours', [], { columns: TOUR_LIST_COLUMNS, limit, offset }),
-        8000,
+        2500,
         { rows: [] as RecordRow[], total: 0 }
       ),
       withTimeout(
@@ -369,7 +369,7 @@ async function loadToursPageDataLive(limit = 24, offset = 0) {
       (tourPage.rows ?? []).filter((row) => isPublishedRecord(row) && !isGoogleOnlyTour(row))
     );
     if (!tours.length && offset === 0) {
-      const fallback = await withTimeout(resolvePublicTours({ limit }), 6000, [] as RecordRow[]).catch(
+      const fallback = await withTimeout(resolvePublicTours({ limit }), 2500, [] as RecordRow[]).catch(
         () => [] as RecordRow[]
       );
       tours = uniqueTourCopies(fallback);
@@ -483,14 +483,12 @@ async function loadCountryPageDataInner(
 
   // Country, tours, then categories. Extra park and lodge queries were pushing
   // the request past the host limit, so some countries rendered with no tours.
-  const countryMeta = await withTimeout(fetchCountryBySlugFast(slug), 8000, null);
-  const tourRows = await withTimeout(
-    fetchToursForCountryLabel(countryLabel, 25, false),
-    18000,
-    [] as RecordRow[]
-  );
+  const [countryMeta, tourRows] = await Promise.all([
+    withTimeout(fetchCountryBySlugFast(slug), 2000, null),
+    withTimeout(fetchToursForCountryLabel(countryLabel, 25, false), 2000, [] as RecordRow[]),
+  ]);
   const assignedCategories = tourRows.length
-    ? await withTimeout(fetchCategoriesAssignedToCountry(countryLabel, 24), 2500, [] as RecordRow[])
+    ? await withTimeout(fetchCategoriesAssignedToCountry(countryLabel, 12), 600, [] as RecordRow[])
     : [];
   const parkRows: RecordRow[] = [];
   const placeRows: RecordRow[] = [];
@@ -563,10 +561,14 @@ export async function loadDestinationCountryPage(slug: string): Promise<CountryP
 }
 
 async function loadTourDetailLive(slug: string, synced = false) {
-  const tour = synced
-    ? await withTimeout(fetchSyncedPublicRecord('tours', slug), 8000, null)
-    : await fetchPublicRecordResilient('tours', slug);
-  if (!tour || !isPubliclyVisibleRecord(tour)) throw new Error(`tour-miss:${slug}`);
+  const tour = await withTimeout(
+    synced ? fetchSyncedPublicRecord('tours', slug) : fetchPublicRecordResilient('tours', slug),
+    2500,
+    null
+  );
+  if (!tour || !isPubliclyVisibleRecord(tour)) {
+    return toClientProps({ tour: null, related: [] as RecordRow[] });
+  }
   const country = pickString(tour, ['country']);
   const category = pickString(tour, ['category']);
   const relatedPool = await withTimeout(
@@ -642,7 +644,7 @@ export async function loadParksPageData(options?: { limit?: number; offset?: num
 async function loadSafariUpdatesPageDataLive(limit: number, offset: number) {
   const page = await withTimeout(
     fetchPublicSafariUpdatesPage({ limit, offset }),
-    6000,
+    2500,
     { rows: [] as RecordRow[], total: 0 }
   );
   const posts = page.rows ?? [];
@@ -690,7 +692,7 @@ async function loadOtherParks(park: RecordRow): Promise<RecordRow[]> {
         limit: 12,
         filters: withCountry && country ? { country } : undefined,
       }),
-      8000,
+      2500,
       { rows: [] as RecordRow[], total: 0 }
     );
     return (page.rows || [])
@@ -716,7 +718,11 @@ async function loadOtherParks(park: RecordRow): Promise<RecordRow[]> {
 }
 
 async function loadParkDetailLive(slug: string) {
-  const park = await fetchPublicRecordResilient('national_park', slug, ['national_parks', 'parks']);
+  const park = await withTimeout(
+    fetchPublicRecordResilient('national_park', slug, ['national_parks', 'parks']),
+    2500,
+    null
+  );
   const guide = ugandaParkBySlug(slug);
   const published = park && isPublishedRecord(park) ? park : guide ? ugandaParkRecord(guide) : null;
   if (!published) throw new Error(`park-miss:${slug}`);
@@ -916,7 +922,7 @@ async function loadOtherAccommodations(item: RecordRow): Promise<RecordRow[]> {
         limit: 12,
         filters: withCountry && country ? { country } : undefined,
       }),
-      8000,
+      2500,
       { rows: [] as RecordRow[], total: 0 }
     );
     return (page.rows || [])
@@ -943,8 +949,8 @@ async function loadOtherAccommodations(item: RecordRow): Promise<RecordRow[]> {
 
 async function loadAccommodationDetailLive(slug: string, synced = false) {
   const item = synced
-    ? await withTimeout(fetchSyncedPublicRecord('accommodations', slug), 8000, null)
-    : await fetchPublicRecordResilient('accommodations', slug);
+    ? await withTimeout(fetchSyncedPublicRecord('accommodations', slug), 2500, null)
+    : await withTimeout(fetchPublicRecordResilient('accommodations', slug), 2500, null);
   const published = item && isPubliclyVisibleRecord(item) ? item : null;
   if (!published) throw new Error(`stay-miss:${slug}`);
   const country = pickStoredString(published, ['country']);
@@ -1013,7 +1019,7 @@ async function loadOtherPlaces(place: RecordRow): Promise<RecordRow[]> {
         limit: 12,
         filters: withCountry && country ? { country } : undefined,
       }),
-      8000,
+      2500,
       { rows: [] as RecordRow[], total: 0 }
     );
     return (page.rows || [])
@@ -1040,7 +1046,7 @@ async function loadOtherPlaces(place: RecordRow): Promise<RecordRow[]> {
 
 export async function loadExploreDetail(slug: string) {
   try {
-    const place = await fetchPublicRecordResilient('explore', slug);
+    const place = await withTimeout(fetchPublicRecordResilient('explore', slug), 2500, null);
     const published = place && isPublishedRecord(place) ? place : null;
     const countryKey = published
       ? pickStoredString(published, ['country', 'country_slug', 'destination', 'nation'])
@@ -1053,7 +1059,7 @@ export async function loadExploreDetail(slug: string) {
               limit: 12,
               excludeId: published.id != null ? String(published.id) : undefined,
             }),
-            8000,
+            2500,
             [] as RecordRow[]
           ),
           withTimeout(loadOtherPlaces(published), 2500, [] as RecordRow[]),
@@ -1277,7 +1283,7 @@ async function loadPublicNavDestinationsLive(): Promise<PublicDestination[]> {
         columns: listColumns('countries'),
         maxRows: 48,
       }).then((data) => data.filter(isPublishedRecord)),
-      8000,
+      2500,
       [] as RecordRow[]
     );
     return mergePublicDestinations(rows);

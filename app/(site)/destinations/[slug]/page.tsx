@@ -4,14 +4,12 @@ import PublicShellServer from '@/components/public/PublicShellServer';
 import { countrySlugFromLanding, isDedicatedLandingCountry, publicSlugFromInput } from '@/lib/cms-routes';
 import { countryHeroTitle } from '@/lib/country-landing-copy';
 import { countryHeroImage } from '@/lib/country-heroes';
-import { loadCountryPageData } from '@/lib/load-public';
+import { EMPTY_COUNTRY_PAGE_DATA, withCountryPageFallback } from '@/lib/country-page-fallback';
 import { countryLabelFromSlug } from '@/lib/country-utils';
 import { preloadPublicHero } from '@/lib/preload-public-hero';
 import type { RecordRow } from '@/lib/types';
 
-export const dynamic = 'force-dynamic';
-export const revalidate = 0;
-export const maxDuration = 30;
+export const revalidate = 300;
 export const dynamicParams = true;
 
 export function generateStaticParams() {
@@ -22,7 +20,7 @@ export default async function DestinationCountryPage({ params }: { params: { slu
   const slug = countrySlugFromLanding(params.slug) || publicSlugFromInput(params.slug);
   if (!slug || !isDedicatedLandingCountry(slug)) permanentRedirect('/destinations');
   const name = countryLabelFromSlug(slug) || slug;
-  const loaded = await loadCountryPageData(slug);
+  const loaded = withCountryPageFallback(EMPTY_COUNTRY_PAGE_DATA, slug);
   const country = (loaded.country || {
     name,
     title: countryHeroTitle(slug, name),
