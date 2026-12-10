@@ -200,8 +200,82 @@ function buildWhere(filters: AdminListFilters | undefined, table: string) {
   } else if (table === 'tours' && filters?.postType === 'standard') {
     clauses.push(`COALESCE(post_type::text, '') NOT ILIKE '%google%'`);
   }
+  if (table === 'tours') {
+    clauses.push(`NOT ${stuffedTourAdminSql()}`);
+    clauses.push(`"id" IN (${uniqueTourKeeperSql()})`);
+  }
   const sql = clauses.length ? ` WHERE ${clauses.join(' AND ')}` : '';
   return { sql, params };
+}
+
+/** Keyword-stuffed titles and slugs. These rows are not real unique packages. */
+function stuffedTourAdminSql(): string {
+  return `(
+    COALESCE(slug, '') ILIKE '%focus-across%'
+    OR COALESCE(slug, '') ILIKE '%focus-in%'
+    OR COALESCE(slug, '') ILIKE '%itineraries-focus%'
+    OR COALESCE(slug, '') ILIKE '%guided-time%'
+    OR COALESCE(slug, '') ILIKE '%prices-focus%'
+    OR COALESCE(slug, '') ILIKE '%how-much-is%'
+    OR COALESCE(slug, '') ILIKE '%nambia%'
+    OR COALESCE(title, '') ILIKE '%focus across%'
+    OR COALESCE(title, '') ILIKE '%guided time%'
+    OR COALESCE(title, '') ILIKE '%how much is%'
+    OR COALESCE(title, '') ILIKE '%prices focus%'
+    OR COALESCE(title, '') ILIKE '%nambia%'
+    OR (
+      (COALESCE(title, '') ILIKE '%gorilla%' OR COALESCE(slug, '') ILIKE '%gorilla%')
+      AND (
+        COALESCE(country, '') ILIKE '%kenya%'
+        OR COALESCE(title, '') ILIKE '%kenya%'
+        OR COALESCE(slug, '') ILIKE '%kenya%'
+        OR COALESCE(slug, '') ILIKE '%amboseli%'
+        OR COALESCE(title, '') ILIKE '%mafia%'
+        OR COALESCE(slug, '') ILIKE '%mafia%'
+      )
+      AND COALESCE(title, '') NOT ILIKE '%uganda%'
+      AND COALESCE(slug, '') NOT ILIKE '%uganda%'
+      AND COALESCE(title, '') NOT ILIKE '%rwanda%'
+      AND COALESCE(slug, '') NOT ILIKE '%rwanda%'
+      AND COALESCE(title, '') NOT ILIKE '%congo%'
+      AND COALESCE(slug, '') NOT ILIKE '%congo%'
+    )
+    OR (
+      (COALESCE(title, '') ILIKE '%chimp%' OR COALESCE(slug, '') ILIKE '%chimp%')
+      AND (COALESCE(title, '') ILIKE '%machame%' OR COALESCE(slug, '') ILIKE '%machame%')
+    )
+  )`;
+}
+
+/** One saved row for each distinct package wording in a country. */
+function uniqueTourKeeperSql(): string {
+  const title = `regexp_replace(lower(regexp_replace(COALESCE(title, slug, ''), '[-_]+', ' ', 'g')), '[^a-z0-9 ]+', ' ', 'g')`;
+  const core = `trim(both ' ' from regexp_replace(regexp_replace(${title}, '^\\d+\\s+day\\s*', ''), '\\s+', ' ', 'g'))`;
+  const key = `lower(btrim(COALESCE(country, ''))) || '::' || ${core}`;
+  return `SELECT id FROM (
+    SELECT DISTINCT ON (${key}) id
+    FROM tours
+    WHERE NOT ${stuffedTourAdminSql()}
+    ORDER BY ${key}, created_date ASC NULLS LAST, id ASC
+  ) unique_tours`;
+}
+
+let tourCatalogCleanup: Promise<void> | null = null;
+
+/** Delete stuffed-keyword tours and extra copies so the admin list matches the unique catalog. */
+function removeDuplicateAndStuffedTours(): Promise<void> {
+  if (!tourCatalogCleanup) {
+    tourCatalogCleanup = withAdminPgRoute(async (client) => {
+      await client.query(`DELETE FROM tours WHERE ${stuffedTourAdminSql()}`);
+      await client.query(
+        `DELETE FROM tours WHERE NOT ${stuffedTourAdminSql()} AND id NOT IN (${uniqueTourKeeperSql()})`
+      );
+    }).catch((error) => {
+      tourCatalogCleanup = null;
+      console.error('[Admin] Could not delete duplicate or stuffed tours:', error);
+    });
+  }
+  return tourCatalogCleanup;
 }
 
 function orderSqlCandidates(table: string): string[] {
@@ -282,6 +356,7 @@ export async function queryAdminTablePage(
 
   return withPgRetry(async () => {
     try {
+      if (table === 'tours') await removeDuplicateAndStuffedTours();
       return await withAdminPgRoute(async (client) => {
         for (let attempt = 0; attempt < 10; attempt += 1) {
           let droppedColumn = false;
