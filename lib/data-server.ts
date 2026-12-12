@@ -1112,15 +1112,24 @@ async function fetchRecordByPublicSlugLive(
   }
 
   for (const name of names) {
-    for (const value of values) {
-      for (const col of ['seo_slug', 'slug', 'id'] as const) {
-        try {
-          const queryText = `SELECT ${selectColumns} FROM ${name} WHERE ${col} = $1 LIMIT 1`;
-          const res = await db.query(queryText, [value]);
-          const row = (res.rows as RecordRow[])[0] ? jsonSafeRow((res.rows as RecordRow[])[0]) : null;
-          if (row) return finish(name, row);
-        } catch (error: any) {
-          continue;
+    try {
+      const queryText = `SELECT ${selectColumns} FROM ${name}
+        WHERE slug = ANY($1::text[]) OR seo_slug = ANY($1::text[]) OR id::text = ANY($1::text[])
+        LIMIT 1`;
+      const res = await db.query(queryText, [values]);
+      const row = (res.rows as RecordRow[])[0] ? jsonSafeRow((res.rows as RecordRow[])[0]) : null;
+      if (row) return finish(name, row);
+    } catch {
+      for (const value of values) {
+        for (const col of ['seo_slug', 'slug', 'id'] as const) {
+          try {
+            const queryText = `SELECT ${selectColumns} FROM ${name} WHERE ${col} = $1 LIMIT 1`;
+            const res = await db.query(queryText, [value]);
+            const hit = (res.rows as RecordRow[])[0] ? jsonSafeRow((res.rows as RecordRow[])[0]) : null;
+            if (hit) return finish(name, hit);
+          } catch {
+            continue;
+          }
         }
       }
     }

@@ -865,14 +865,18 @@ export async function loadSafariUpdateArticle(slug: string): Promise<RecordRow |
   const normalized = normalizeSlug(slug);
   if (!normalized) return null;
   try {
-    return await cachedPublic(
-      ['safari-update-article-v1', normalized],
-      ['collection:safari_updates', `safari_update:${normalized}`],
-      async () => {
-        const row = await fetchRecordByPublicSlug('safari_updates', normalized);
-        if (!row || !isPublishedRecord(row)) throw new Error(`safari-update-miss:${normalized}`);
-        return toClientProps(await repairSafariUpdateRow(row));
-      }
+    return await withTimeout(
+      cachedPublic(
+        ['safari-update-article-v2-fast-slug', normalized],
+        ['collection:safari_updates', `safari_update:${normalized}`],
+        async () => {
+          const row = await withTimeout(fetchRecordByPublicSlug('safari_updates', normalized), 8000, null);
+          if (!row || !isPublishedRecord(row)) throw new Error(`safari-update-miss:${normalized}`);
+          return toClientProps(await repairSafariUpdateRow(row));
+        }
+      ),
+      12000,
+      null
     );
   } catch (error) {
     rethrowDynamicServerError(error);
