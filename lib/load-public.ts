@@ -424,7 +424,15 @@ export async function loadDestinationsIndexCountries() {
 }
 
 const countryPageMemory = new Map<string, { at: number; data: CountryPageData }>();
+const countryPageInflight = new Map<string, Promise<CountryPageData>>();
 const COUNTRY_PAGE_MEMORY_MS = 120_000;
+const COUNTRY_PAGE_MEMORY_SPARSE_MS = 30_000;
+
+function countryPageMemoryTtl(data: CountryPageData) {
+  return data.tours.length > 0 || data.categories.length > 0
+    ? COUNTRY_PAGE_MEMORY_MS
+    : COUNTRY_PAGE_MEMORY_SPARSE_MS;
+}
 
 export async function loadCountryPageData(slug: string) {
   const normalized = normalizeSlug(slug);
@@ -432,21 +440,31 @@ export async function loadCountryPageData(slug: string) {
     return withCountryPageFallback(EMPTY_COUNTRY_PAGE_DATA, normalized);
   }
   const remembered = countryPageMemory.get(normalized);
-  if (remembered && Date.now() - remembered.at < COUNTRY_PAGE_MEMORY_MS && remembered.data.tours.length > 0) {
+  if (remembered && Date.now() - remembered.at < countryPageMemoryTtl(remembered.data)) {
     return remembered.data;
   }
-  try {
-    const data = await loadCountryPageDataInner(normalized);
-    const filled = withCountryPageFallback(data ?? EMPTY_COUNTRY_PAGE_DATA, normalized);
-    if (filled.tours.length > 0) {
+  const inflight = countryPageInflight.get(normalized);
+  if (inflight) return inflight;
+
+  const load = (async () => {
+    try {
+      const data = await loadCountryPageDataInner(normalized);
+      const filled = withCountryPageFallback(data ?? EMPTY_COUNTRY_PAGE_DATA, normalized);
       countryPageMemory.set(normalized, { at: Date.now(), data: filled });
+      return filled;
+    } catch (error) {
+      rethrowDynamicServerError(error);
+      console.warn('[Public] loadCountryPageData failed:', slug, error);
+      const fallback = withCountryPageFallback(EMPTY_COUNTRY_PAGE_DATA, normalized);
+      countryPageMemory.set(normalized, { at: Date.now(), data: fallback });
+      return fallback;
+    } finally {
+      countryPageInflight.delete(normalized);
     }
-    return filled;
-  } catch (error) {
-    rethrowDynamicServerError(error);
-    console.warn('[Public] loadCountryPageData failed:', slug, error);
-    return withCountryPageFallback(EMPTY_COUNTRY_PAGE_DATA, normalized);
-  }
+  })();
+
+  countryPageInflight.set(normalized, load);
+  return load;
 }
 
 /** Never throws — one country load, shared with the page cache. */
@@ -483,14 +501,11 @@ async function loadCountryPageDataInner(
     };
   }
 
-  // Country, tours, then categories. Extra park and lodge queries were pushing
-  // the request past the host limit, so some countries rendered with no tours.
-  const countryMeta = await withTimeout(fetchCountryBySlugFast(slug), 8000, null);
-  const tourRows = await withTimeout(
-    fetchToursForCountryLabel(countryLabel, 25, false),
-    12000,
-    [] as RecordRow[]
-  );
+  // Country + tours in parallel; categories only after tours are known.
+  const [countryMeta, tourRows] = await Promise.all([
+    withTimeout(fetchCountryBySlugFast(slug), 8000, null),
+    withTimeout(fetchToursForCountryLabel(countryLabel, 25, false), 12000, [] as RecordRow[]),
+  ]);
   const assignedCategories = tourRows.length
     ? await withTimeout(fetchCategoriesAssignedToCountry(countryLabel, 24), 2500, [] as RecordRow[])
     : [];

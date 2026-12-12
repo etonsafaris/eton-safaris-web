@@ -5,7 +5,6 @@ import { countrySlugFromLanding, isDedicatedLandingCountry, publicSlugFromInput 
 import { countryHeroTitle } from '@/lib/country-landing-copy';
 import { countryHeroImage } from '@/lib/country-heroes';
 import { EMPTY_COUNTRY_PAGE_DATA, withCountryPageFallback } from '@/lib/country-page-fallback';
-import { loadDestinationCountryPage } from '@/lib/load-public';
 import { countryLabelFromSlug } from '@/lib/country-utils';
 import { preloadPublicHero } from '@/lib/preload-public-hero';
 import type { RecordRow } from '@/lib/types';
@@ -23,10 +22,7 @@ export default async function DestinationCountryPage({ params }: { params: { slu
   const slug = countrySlugFromLanding(params.slug) || publicSlugFromInput(params.slug);
   if (!slug || !isDedicatedLandingCountry(slug)) permanentRedirect('/destinations');
   const name = countryLabelFromSlug(slug) || slug;
-  const loaded = withCountryPageFallback(
-    await loadDestinationCountryPage(slug).catch(() => EMPTY_COUNTRY_PAGE_DATA),
-    slug
-  );
+  const loaded = withCountryPageFallback(EMPTY_COUNTRY_PAGE_DATA, slug);
   const country = (loaded.country || {
     name,
     title: countryHeroTitle(slug, name),
@@ -48,6 +44,7 @@ export default async function DestinationCountryPage({ params }: { params: { slu
         initialParks={loaded.parks}
         initialPlaces={loaded.places}
         initialStays={loaded.stays}
+        contentReady={false}
       />
     </PublicShellServer>
   );
