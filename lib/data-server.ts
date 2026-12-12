@@ -1685,12 +1685,18 @@ export async function fetchCollectionRecordById(
 const TOUR_CANONICAL_MAP_CACHE_KEY = 'tour-slug-canonical-map-v1';
 
 async function loadTourSlugCanonicalMapLive(): Promise<Record<string, string>> {
-  const res = await db.query(
-    `SELECT id, title, slug, seo_slug, country, destination, created_date, created_at,
-            is_featured, is_popular, show_on_landing, image_url, status, post_type
-     FROM tours`
-  );
-  return tourSlugCanonicalMapToObject(buildTourSlugCanonicalMap((res.rows as RecordRow[]) ?? []));
+  const client = await db.connect();
+  try {
+    await client.query(`SET LOCAL statement_timeout = '8000'`);
+    const res = await client.query(
+      `SELECT id, title, slug, seo_slug, country, destination, created_date, created_at,
+              is_featured, is_popular, show_on_landing, image_url, status, post_type
+       FROM tours`
+    );
+    return tourSlugCanonicalMapToObject(buildTourSlugCanonicalMap((res.rows as RecordRow[]) ?? []));
+  } finally {
+    client.release();
+  }
 }
 
 /** Maps duplicate tour slugs to the single package copy kept on the public site. */

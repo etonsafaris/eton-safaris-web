@@ -775,20 +775,24 @@ export async function loadParkDetail(slug: string) {
   }
 }
 
+const EMPTY_TOUR_SLUG_MAP = new Map<string, string>();
+
 async function repairSafariUpdateRow(row: RecordRow): Promise<RecordRow> {
-  const map = await fetchTourSlugCanonicalMap();
+  const map = await withTimeout(fetchTourSlugCanonicalMap(), 2500, EMPTY_TOUR_SLUG_MAP);
+  if (!map.size) return row;
   return repairTourLinksInSafariUpdate(row, map).record;
 }
 
 async function loadSafariUpdateDetailLive(slug: string) {
-  const row = await fetchRecordByPublicSlug('safari_updates', slug);
+  const row = await withTimeout(fetchRecordByPublicSlug('safari_updates', slug), 8000, null);
   const raw = row && isPublishedRecord(row) ? row : null;
   if (!raw) throw new Error(`safari-update-miss:${slug}`);
-  const published = await repairSafariUpdateRow(raw);
 
-  const country = pickStoredString(published, ['country', 'category']);
+  const country = pickStoredString(raw, ['country', 'category']);
   const countryKey = country ? canonicalCountrySlug(country) || normalizeSlug(country) : '';
-  const [updatePage, toursRaw] = await Promise.all([
+  const excludeId = raw.id != null ? String(raw.id) : undefined;
+  const [published, updatePage, toursRaw] = await Promise.all([
+    repairSafariUpdateRow(raw),
     withTimeout(
       fetchPublicSafariUpdatesPage({ limit: 12, offset: 0 }),
       4000,
@@ -798,7 +802,7 @@ async function loadSafariUpdateDetailLive(slug: string) {
       resolvePublicTours({
         country,
         limit: 12,
-        excludeId: published.id != null ? String(published.id) : undefined,
+        excludeId,
       }),
       4000,
       [] as RecordRow[]
@@ -837,14 +841,18 @@ export async function loadSafariUpdateDetail(slug: string) {
 export async function loadSafariUpdateDetailResilient(slug: string) {
   const normalized = normalizeSlug(slug);
   try {
-    const detail = await loadSafariUpdateDetail(normalized);
+    const detail = await withTimeout(
+      loadSafariUpdateDetail(normalized),
+      12000,
+      EMPTY_SAFARI_UPDATE_DETAIL
+    );
     if (detail.post) return detail;
   } catch (error) {
     rethrowDynamicServerError(error);
     console.warn('[Public] loadSafariUpdateDetailResilient failed:', normalized, error);
   }
   try {
-    const post = await loadSafariUpdateArticle(normalized);
+    const post = await withTimeout(loadSafariUpdateArticle(normalized), 8000, null);
     if (post) return { post, related: [] as RecordRow[], tours: [] as RecordRow[] };
   } catch (error) {
     rethrowDynamicServerError(error);

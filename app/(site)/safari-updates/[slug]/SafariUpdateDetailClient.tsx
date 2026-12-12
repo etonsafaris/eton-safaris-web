@@ -8,8 +8,10 @@ import ContentDetailLayout from '@/components/public/ContentDetailLayout';
 import PageHero from '@/components/public/PageHero';
 import DetailPageShell from '@/components/public/DetailPageShell';
 import {
+  fetchRecordByPublicSlug,
   getRecordImage,
   getRecordTitle,
+  isPublishedRecord,
   parseBlocksFromRecord,
   pickStoredString,
   recordPublishedAt,
@@ -53,6 +55,7 @@ export default function SafariUpdateDetailClient({
   const [post, setPost] = useState<RecordRow | null>(seedPost);
   const [related, setRelated] = useState<RecordRow[]>(initialRelated);
   const [tours, setTours] = useState<RecordRow[]>(initialTours);
+  const [loadFailed, setLoadFailed] = useState(false);
   const live = useCmsLive();
 
   useEffect(() => {
@@ -79,13 +82,38 @@ export default function SafariUpdateDetailClient({
           tours?: RecordRow[];
         };
         if (cancelled) return;
-        if (postHasSavedBody(body.post)) {
+        if (response.ok && postHasSavedBody(body.post)) {
           setPost((current) => (postHasSavedBody(current) ? current : body.post ?? current));
+          setLoadFailed(false);
         }
         if (body.related?.length) setRelated(body.related);
         if (body.tours?.length) setTours(body.tours);
+        if (response.ok && postHasSavedBody(body.post)) return;
+        const row = await fetchRecordByPublicSlug('safari_updates', slug);
+        if (cancelled) return;
+        const published = row && isPublishedRecord(row) ? row : null;
+        if (published && postHasSavedBody(published)) {
+          setPost((current) => (postHasSavedBody(current) ? current : published));
+          setLoadFailed(false);
+        } else if (!postHasSavedBody(post)) {
+          setLoadFailed(true);
+        }
       } catch (error) {
         console.error('[Safari update detail] Full post load failed:', error);
+        try {
+          const row = await fetchRecordByPublicSlug('safari_updates', slug);
+          if (cancelled) return;
+          const published = row && isPublishedRecord(row) ? row : null;
+          if (published && postHasSavedBody(published)) {
+            setPost((current) => (postHasSavedBody(current) ? current : published));
+            setLoadFailed(false);
+          } else {
+            setLoadFailed(true);
+          }
+        } catch (fallbackError) {
+          console.error('[Safari update detail] Direct post load failed:', fallbackError);
+          setLoadFailed(true);
+        }
       }
     }
 
@@ -185,6 +213,14 @@ export default function SafariUpdateDetailClient({
             />
             <ContentBlocks record={post} />
           </>
+        ) : loadFailed ? (
+          <p className="py-8 text-center text-gray-600">
+            This update could not be loaded right now.{' '}
+            <a href={`/safari-updates/${encodeURIComponent(slug)}`} className="font-semibold text-[#00A651]">
+              Refresh
+            </a>{' '}
+            or browse <a href="/safari-updates" className="font-semibold text-[#00A651]">all updates</a>.
+          </p>
         ) : null}
       </ContentDetailLayout>
     </DetailPageShell>

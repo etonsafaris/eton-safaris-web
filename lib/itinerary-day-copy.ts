@@ -395,7 +395,7 @@ export function publicTourOverview(options: {
     !plain ||
     plain.length < 80 ||
     TEMPLATE.test(plain) ||
-    /\b(each day is written|book with confidence|focus keyword|prices focus|supports travelers|clear route through|meal timing follows|we arrange lodges, park permits|share your travel dates)\b/i.test(plain);
+    /\b(each day is written|book with confidence|focus keyword|prices focus|supports travelers|clear route through|meal timing follows)\b/i.test(plain);
 
   if (!weak) return stored;
 
@@ -470,35 +470,6 @@ const REPLACEMENTS: Record<string, string[]> = {
   kidepo: ['Game Drive', 'Valley Walk', 'Cultural Visit', 'Narus Valley Drive'],
   kibale: ['Chimpanzee Tracking', 'Forest Walk', 'Birding', 'Bigodi Wetland Walk'],
 };
-
-/** A day-by-day outline when a tour was saved without its own itinerary. */
-export function outlineDaysForTour(context: string): DayCopy[] {
-  const text = plainText(context);
-  const namedDays = Number.parseInt(text, 10);
-  const total = Math.max(3, Math.min(Number.isFinite(namedDays) && namedDays > 0 ? namedDays : 5, 12));
-  const matched = PARK_SIGNATURES.filter((park) => park.tour.test(text.toLowerCase()));
-  const park = matched.length === 1 ? matched[0] : null;
-  const activities = park ? REPLACEMENTS[park.id] : ['Game viewing', 'Time with your guide', 'Lodge afternoon'];
-  const place = park?.place || '';
-  const lodge = place ? `A lodge near ${place}` : '';
-  return Array.from({ length: total }, (_, index) => {
-    const title =
-      index === 0
-        ? place
-          ? `Arrival and transfer to ${place}`
-          : 'Arrival and transfer'
-        : index === total - 1
-          ? 'Departure'
-          : activities[(index - 1) % activities.length];
-    return {
-      day: String(index + 1),
-      title,
-      accommodationPlan: lodge,
-      accommodation_plan: lodge,
-      description: writeDayDescription({ title, place, lodge, index, total }),
-    };
-  });
-}
 
 /** Drop activities and lodges that belong to a different park than the tour title. */
 export function alignDaysToTour<T extends DayCopy>(days: T[], context: string): T[] {

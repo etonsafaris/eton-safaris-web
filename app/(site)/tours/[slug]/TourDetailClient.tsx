@@ -324,7 +324,7 @@ export default function TourDetailClient({
               </h2>
             ) : null}
             <PublicHtml
-              className="public-prose max-w-none text-black"
+              className="public-prose max-w-none overflow-x-auto text-black"
               style={{ fontFamily: 'system-ui, -apple-system, Roboto, "Helvetica Neue", sans-serif', textAlign: 'justify' }}
               html={publicBodyHtml(tourOverviewHtml(tour))}
             />

@@ -14,6 +14,9 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'Missing slug' }, { status: 400 });
   }
   const detail = await loadSafariUpdateDetailResilient(slug);
+  if (!detail.post) {
+    return NextResponse.json({ error: 'Not found', ...detail }, { status: 404 });
+  }
   return NextResponse.json(detail, {
     headers: {
       'Cache-Control': CMS_PUBLIC_HTTP_CACHE_CONTROL,
