@@ -86,6 +86,10 @@ export default function CountryPageContent({
   const [places, setPlaces] = useState<RecordRow[]>(initialPlaces);
   const [stays, setStays] = useState<RecordRow[]>(initialStays);
   const hasServerLists = initialCategories.length > 0 || initialTours.length > 0;
+  const sectionsStillLoading =
+    (showParksOnCountryPages() && initialParks.length === 0) ||
+    (showExploreOnCountryPages() && initialPlaces.length === 0) ||
+    (showStaysOnCountryPages() && initialStays.length === 0);
   const router = useRouter();
   const [ready, setReady] = useState(hasServerLists);
 
@@ -147,7 +151,7 @@ export default function CountryPageContent({
     } finally {
       setReady(true);
     }
-  }, hasServerLists, [slug]);
+  }, hasServerLists && !sectionsStillLoading, [slug]);
 
   const extras = parseCmsPageExtras(country, slug);
   const title = publicCountryLabel(country, slug);
