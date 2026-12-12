@@ -4,7 +4,7 @@ import TourDetailClient from './TourDetailClient';
 import PublicPageLoader from '@/components/public/PublicPageLoader';
 import PublicShellServer from '@/components/public/PublicShellServer';
 import { getPublicRecordImage } from '@/lib/content-image';
-import { loadStaticTourParams, loadTourDetail } from '@/lib/load-public';
+import { loadStaticTourParams, loadTourDetailResilient } from '@/lib/load-public';
 import { preloadPublicHero } from '@/lib/preload-public-hero';
 import { rethrowDynamicServerError } from '@/lib/safe-public-load';
 
@@ -25,9 +25,9 @@ export async function generateStaticParams() {
 
 async function TourDetailReady({ slug }: { slug: string }) {
   let tour = null;
-  let related: Awaited<ReturnType<typeof loadTourDetail>>['related'] = [];
+  let related: Awaited<ReturnType<typeof loadTourDetailResilient>>['related'] = [];
   try {
-    const loaded = await loadTourDetail(slug);
+    const loaded = await loadTourDetailResilient(slug);
     if ('missing' in loaded && loaded.missing) notFound();
     tour = loaded.tour;
     related = loaded.related ?? [];

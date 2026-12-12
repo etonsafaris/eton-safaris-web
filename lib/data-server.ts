@@ -313,7 +313,12 @@ function slugLookupValues(slug: string): string[] {
   }
   raw = raw.replace(/^\/+|\/+$/g, '');
   const needle = slugify(raw);
-  return Array.from(new Set([raw, needle, raw.toLowerCase()].filter(Boolean)));
+  const lower = raw.toLowerCase();
+  return Array.from(new Set([raw, needle, lower, needle.toLowerCase()].filter(Boolean)));
+}
+
+function slugLookupValuesLower(slug: string): string[] {
+  return Array.from(new Set(slugLookupValues(slug).map((value) => value.toLowerCase()).filter(Boolean)));
 }
 
 export { clearCollectionCache };
@@ -1102,6 +1107,7 @@ async function fetchRecordByPublicSlugLive(
 ): Promise<RecordRow | null> {
   const values = slugLookupValues(slug);
   if (!values.length) return null;
+  const lowerValues = slugLookupValuesLower(slug);
   const names = [table, ...aliases].filter(Boolean);
   const selectColumns = columns || '*';
 
@@ -1114,16 +1120,21 @@ async function fetchRecordByPublicSlugLive(
   for (const name of names) {
     try {
       const queryText = `SELECT ${selectColumns} FROM ${name}
-        WHERE slug = ANY($1::text[]) OR seo_slug = ANY($1::text[]) OR id::text = ANY($1::text[])
+        WHERE lower(slug) = ANY($1::text[])
+           OR lower(COALESCE(seo_slug, '')) = ANY($1::text[])
+           OR id::text = ANY($2::text[])
         LIMIT 1`;
-      const res = await db.query(queryText, [values]);
+      const res = await db.query(queryText, [lowerValues, values]);
       const row = (res.rows as RecordRow[])[0] ? jsonSafeRow((res.rows as RecordRow[])[0]) : null;
       if (row) return finish(name, row);
     } catch {
       for (const value of values) {
         for (const col of ['seo_slug', 'slug', 'id'] as const) {
           try {
-            const queryText = `SELECT ${selectColumns} FROM ${name} WHERE ${col} = $1 LIMIT 1`;
+            const queryText =
+              col === 'id'
+                ? `SELECT ${selectColumns} FROM ${name} WHERE ${col}::text = $1 LIMIT 1`
+                : `SELECT ${selectColumns} FROM ${name} WHERE lower(${col}) = lower($1) LIMIT 1`;
             const res = await db.query(queryText, [value]);
             const hit = (res.rows as RecordRow[])[0] ? jsonSafeRow((res.rows as RecordRow[])[0]) : null;
             if (hit) return finish(name, hit);
@@ -1169,7 +1180,7 @@ export async function fetchRecordByPublicSlug(
         if (!row) throw new Error(`slug-miss:${table}:${slug}`);
         return row;
       },
-      ['public-slug-v1', cacheKey],
+      ['public-slug-v2-ci', cacheKey],
       {
         revalidate: CMS_PUBLIC_REVALIDATE_SECONDS,
         tags: [CMS_PUBLIC_CACHE_TAG, `collection:${table}`, `slug:${slug}`],
@@ -1691,7 +1702,8 @@ export async function fetchCollectionRecordById(
   )();
 }
 
-const TOUR_CANONICAL_MAP_CACHE_KEY = 'tour-slug-canonical-map-v1';
+const TOUR_CANONICAL_MAP_CACHE_KEY = 'tour-slug-canonical-map-v2';
+const TOUR_CANONICAL_MAP_REVALIDATE_SECONDS = 3600;
 
 async function loadTourSlugCanonicalMapLive(): Promise<Record<string, string>> {
   const client = await db.connect();
@@ -1714,7 +1726,7 @@ export async function fetchTourSlugCanonicalMap(): Promise<Map<string, string>> 
     loadTourSlugCanonicalMapLive,
     [TOUR_CANONICAL_MAP_CACHE_KEY],
     {
-      revalidate: CMS_PUBLIC_REVALIDATE_SECONDS,
+      revalidate: TOUR_CANONICAL_MAP_REVALIDATE_SECONDS,
       tags: [CMS_PUBLIC_CACHE_TAG, 'collection:tours'],
     }
   )();
