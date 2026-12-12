@@ -2,6 +2,7 @@ import type { PoolClient } from '@/lib/supabase/pool';
 import { adminListColumnsFor } from '@/lib/data-server';
 import { isPgTooManyClientsError, withPgRetry } from '@/lib/pg-retry';
 import { withAdminPgRoute } from '@/lib/admin-pg-route';
+import { persistSafariBlogTourLinkRepairs } from '@/lib/persist-safari-blog-tour-links';
 import type { RecordRow } from '@/lib/types';
 
 export class AdminListQueryError extends Error {
@@ -261,6 +262,23 @@ function uniqueTourKeeperSql(): string {
 }
 
 let tourCatalogCleanup: Promise<void> | null = null;
+let safariBlogLinkCleanup: Promise<void> | null = null;
+
+/** Point hyperlinked tour packages at the kept catalog copy (runs once per server instance). */
+function repairSafariBlogTourLinksOnce(): Promise<void> {
+  if (!safariBlogLinkCleanup) {
+    safariBlogLinkCleanup = withAdminPgRoute(async (client) => {
+      const updated = await persistSafariBlogTourLinkRepairs(client);
+      if (updated > 0) {
+        console.log(`[Admin] Repaired tour hyperlinks on ${updated} blog post(s).`);
+      }
+    }).catch((error) => {
+      safariBlogLinkCleanup = null;
+      console.error('[Admin] Could not repair blog tour links:', error);
+    });
+  }
+  return safariBlogLinkCleanup;
+}
 
 /** Delete stuffed-keyword tours and extra copies so the admin list matches the unique catalog. */
 function removeDuplicateAndStuffedTours(): Promise<void> {
@@ -357,6 +375,7 @@ export async function queryAdminTablePage(
   return withPgRetry(async () => {
     try {
       if (table === 'tours') await removeDuplicateAndStuffedTours();
+      if (table === 'safari_updates') await repairSafariBlogTourLinksOnce();
       return await withAdminPgRoute(async (client) => {
         for (let attempt = 0; attempt < 10; attempt += 1) {
           let droppedColumn = false;

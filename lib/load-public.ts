@@ -5,7 +5,9 @@ import {
 } from '@/lib/cms-public-cache';
 /** All loaders delegate to `@/lib/data-server` → `getAivenPool()` (same pool as admin). */
 import { countrySlugFromLanding, landingSlugForCountry, matchCmsRecord, pageAliases } from '@/lib/cms-routes';
+import { repairTourLinksInSafariUpdate } from '@/lib/blog-tour-link-repair';
 import { uniqueTourCopies } from '@/lib/tour-quality';
+import { fetchTourSlugCanonicalMap } from '@/lib/data-server';
 import { ugandaParkBySlug, ugandaParkRecord } from '@/lib/uganda-parks';
 import { normalizeSlug } from '@/lib/country-utils';
 import { unstable_cache } from 'next/cache';
@@ -758,10 +760,16 @@ export async function loadParkDetail(slug: string) {
   }
 }
 
+async function repairSafariUpdateRow(row: RecordRow): Promise<RecordRow> {
+  const map = await fetchTourSlugCanonicalMap();
+  return repairTourLinksInSafariUpdate(row, map).record;
+}
+
 async function loadSafariUpdateDetailLive(slug: string) {
   const row = await fetchRecordByPublicSlug('safari_updates', slug);
-  const published = row && isPublishedRecord(row) ? row : null;
-  if (!published) throw new Error(`safari-update-miss:${slug}`);
+  const raw = row && isPublishedRecord(row) ? row : null;
+  if (!raw) throw new Error(`safari-update-miss:${slug}`);
+  const published = await repairSafariUpdateRow(raw);
 
   const country = pickStoredString(published, ['country', 'category']);
   const countryKey = country ? canonicalCountrySlug(country) || normalizeSlug(country) : '';
@@ -840,7 +848,7 @@ export async function loadSafariUpdateArticle(slug: string): Promise<RecordRow |
       async () => {
         const row = await fetchRecordByPublicSlug('safari_updates', normalized);
         if (!row || !isPublishedRecord(row)) throw new Error(`safari-update-miss:${normalized}`);
-        return toClientProps(row);
+        return toClientProps(await repairSafariUpdateRow(row));
       }
     );
   } catch (error) {

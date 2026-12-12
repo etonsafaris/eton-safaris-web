@@ -21,6 +21,11 @@ import { blocksWithoutMedia } from '@/lib/content-blocks';
 import { matchesCountry } from '@/lib/country-utils';
 import { stayMatchesParkLoose } from '@/lib/park-stay-match';
 import { enrichTourListForCards, sortToursWithImagesFirst } from '@/lib/tour-list-images';
+import {
+  buildTourSlugCanonicalMap,
+  tourSlugCanonicalMapFromObject,
+  tourSlugCanonicalMapToObject,
+} from '@/lib/tour-canonical-map';
 import { uniqueTourCopies } from '@/lib/tour-quality';
 import type { RecordRow } from '@/lib/types';
 
@@ -1675,4 +1680,28 @@ export async function fetchCollectionRecordById(
       tags: [CMS_PUBLIC_CACHE_TAG, `collection:${table}`],
     }
   )();
+}
+
+const TOUR_CANONICAL_MAP_CACHE_KEY = 'tour-slug-canonical-map-v1';
+
+async function loadTourSlugCanonicalMapLive(): Promise<Record<string, string>> {
+  const res = await db.query(
+    `SELECT id, title, slug, seo_slug, country, destination, created_date, created_at,
+            is_featured, is_popular, show_on_landing, image_url, status, post_type
+     FROM tours`
+  );
+  return tourSlugCanonicalMapToObject(buildTourSlugCanonicalMap((res.rows as RecordRow[]) ?? []));
+}
+
+/** Maps duplicate tour slugs to the single package copy kept on the public site. */
+export async function fetchTourSlugCanonicalMap(): Promise<Map<string, string>> {
+  const cached = await unstable_cache(
+    loadTourSlugCanonicalMapLive,
+    [TOUR_CANONICAL_MAP_CACHE_KEY],
+    {
+      revalidate: CMS_PUBLIC_REVALIDATE_SECONDS,
+      tags: [CMS_PUBLIC_CACHE_TAG, 'collection:tours'],
+    }
+  )();
+  return tourSlugCanonicalMapFromObject(cached);
 }
