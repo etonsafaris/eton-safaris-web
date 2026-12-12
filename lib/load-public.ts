@@ -488,7 +488,7 @@ async function loadCountryPageDataInner(
   const countryMeta = await withTimeout(fetchCountryBySlugFast(slug), 8000, null);
   const tourRows = await withTimeout(
     fetchToursForCountryLabel(countryLabel, 25, false),
-    18000,
+    12000,
     [] as RecordRow[]
   );
   const assignedCategories = tourRows.length

@@ -261,39 +261,80 @@ function uniqueTourKeeperSql(): string {
   ) unique_tours`;
 }
 
+/** Heavy maintenance must not block admin lists/saves on a ~20-connection database. */
+const ADMIN_MAINTENANCE_COOLDOWN_MS = Math.max(
+  60_000,
+  Number(process.env.ADMIN_MAINTENANCE_COOLDOWN_MS) || 6 * 60 * 60 * 1000
+);
+const ADMIN_MAINTENANCE_STATEMENT_TIMEOUT_MS = Math.max(
+  15_000,
+  Number(process.env.ADMIN_MAINTENANCE_STATEMENT_TIMEOUT_MS) || 90_000
+);
+
 let tourCatalogCleanup: Promise<void> | null = null;
 let safariBlogLinkCleanup: Promise<void> | null = null;
+let lastTourCatalogCleanupAt = 0;
+let lastSafariBlogRepairAt = 0;
+let adminMaintenanceChain: Promise<void> = Promise.resolve();
 
-/** Point hyperlinked tour packages at the kept catalog copy (runs once per server instance). */
-function repairSafariBlogTourLinksOnce(): Promise<void> {
-  if (!safariBlogLinkCleanup) {
-    safariBlogLinkCleanup = withAdminPgRoute(async (client) => {
-      const updated = await persistSafariBlogTourLinkRepairs(client);
-      if (updated > 0) {
-        console.log(`[Admin] Repaired tour hyperlinks on ${updated} blog post(s).`);
-      }
-    }).catch((error) => {
-      safariBlogLinkCleanup = null;
-      console.error('[Admin] Could not repair blog tour links:', error);
+function enqueueAdminMaintenance(label: string, task: () => Promise<void>): void {
+  adminMaintenanceChain = adminMaintenanceChain
+    .then(task)
+    .catch((error) => {
+      console.error(`[Admin] Deferred maintenance failed (${label}):`, error);
     });
-  }
-  return safariBlogLinkCleanup;
 }
 
-/** Delete stuffed-keyword tours and extra copies so the admin list matches the unique catalog. */
-function removeDuplicateAndStuffedTours(): Promise<void> {
-  if (!tourCatalogCleanup) {
-    tourCatalogCleanup = withAdminPgRoute(async (client) => {
-      await client.query(`DELETE FROM tours WHERE ${stuffedTourAdminSql()}`);
-      await client.query(
-        `DELETE FROM tours WHERE NOT ${stuffedTourAdminSql()} AND id NOT IN (${uniqueTourKeeperSql()})`
-      );
-    }).catch((error) => {
-      tourCatalogCleanup = null;
-      console.error('[Admin] Could not delete duplicate or stuffed tours:', error);
+/** Serialized in the background — never awaited from list queries. */
+function scheduleSafariBlogTourLinkRepairIfDue(): void {
+  const now = Date.now();
+  if (now - lastSafariBlogRepairAt < ADMIN_MAINTENANCE_COOLDOWN_MS) return;
+  if (safariBlogLinkCleanup) return;
+  lastSafariBlogRepairAt = now;
+  safariBlogLinkCleanup = new Promise<void>((resolve) => {
+    enqueueAdminMaintenance('safari-blog-tour-links', async () => {
+      await withAdminPgRoute(async (client) => {
+        await client.query(`SET LOCAL statement_timeout = '${ADMIN_MAINTENANCE_STATEMENT_TIMEOUT_MS}'`);
+        const updated = await persistSafariBlogTourLinkRepairs(client);
+        if (updated > 0) {
+          console.log(`[Admin] Repaired tour hyperlinks on ${updated} blog post(s).`);
+        }
+      });
     });
-  }
-  return tourCatalogCleanup;
+    void adminMaintenanceChain.finally(() => resolve());
+  }).catch((error) => {
+    lastSafariBlogRepairAt = 0;
+    console.error('[Admin] Could not repair blog tour links:', error);
+  }).finally(() => {
+    safariBlogLinkCleanup = null;
+  });
+  void safariBlogLinkCleanup;
+}
+
+/** Serialized in the background — never awaited from list queries. */
+function scheduleTourCatalogCleanupIfDue(): void {
+  const now = Date.now();
+  if (now - lastTourCatalogCleanupAt < ADMIN_MAINTENANCE_COOLDOWN_MS) return;
+  if (tourCatalogCleanup) return;
+  lastTourCatalogCleanupAt = now;
+  tourCatalogCleanup = new Promise<void>((resolve) => {
+    enqueueAdminMaintenance('tour-catalog-cleanup', async () => {
+      await withAdminPgRoute(async (client) => {
+        await client.query(`SET LOCAL statement_timeout = '${ADMIN_MAINTENANCE_STATEMENT_TIMEOUT_MS}'`);
+        await client.query(`DELETE FROM tours WHERE ${stuffedTourAdminSql()}`);
+        await client.query(
+          `DELETE FROM tours WHERE NOT ${stuffedTourAdminSql()} AND id NOT IN (${uniqueTourKeeperSql()})`
+        );
+      });
+    });
+    void adminMaintenanceChain.finally(() => resolve());
+  }).catch((error) => {
+    lastTourCatalogCleanupAt = 0;
+    console.error('[Admin] Could not delete duplicate or stuffed tours:', error);
+  }).finally(() => {
+    tourCatalogCleanup = null;
+  });
+  void tourCatalogCleanup;
 }
 
 function orderSqlCandidates(table: string): string[] {
@@ -374,8 +415,8 @@ export async function queryAdminTablePage(
 
   return withPgRetry(async () => {
     try {
-      if (table === 'tours') await removeDuplicateAndStuffedTours();
-      if (table === 'safari_updates') await repairSafariBlogTourLinksOnce();
+      if (table === 'tours') scheduleTourCatalogCleanupIfDue();
+      if (table === 'safari_updates') scheduleSafariBlogTourLinkRepairIfDue();
       return await withAdminPgRoute(async (client) => {
         for (let attempt = 0; attempt < 10; attempt += 1) {
           let droppedColumn = false;

@@ -412,19 +412,34 @@ async function saveAdminRecordLive(
     });
   }
 
-  let response = await postOnce();
-  if (response.status === 401) {
-    await syncAdminSessionCookie();
-    response = await postOnce();
-  }
+  let lastError = `Could not save ${table} record`;
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    let response = await postOnce();
+    if (response.status === 401) {
+      await syncAdminSessionCookie();
+      response = await postOnce();
+    }
 
-  const body = (await response.json().catch(() => ({}))) as {
-    data?: Record<string, unknown>[];
-    error?: string;
-  };
-  if (!response.ok) throw new Error(body.error || `Could not save ${table} record`);
-  bustAdminTableCache(table);
-  return body.data || [];
+    const body = (await response.json().catch(() => ({}))) as {
+      data?: Record<string, unknown>[];
+      error?: string;
+      retryable?: boolean;
+    };
+
+    if (response.ok) {
+      bustAdminTableCache(table);
+      return body.data || [];
+    }
+
+    lastError = body.error || `Could not save ${table} record`;
+    const retryable = body.retryable || RETRYABLE_STATUS.has(response.status);
+    if (retryable && attempt < 5) {
+      await sleep(500 * Math.pow(2, attempt));
+      continue;
+    }
+    throw new Error(lastError);
+  }
+  throw new Error(lastError);
 }
 
 export async function saveWithColumnFallback(

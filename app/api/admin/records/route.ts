@@ -219,7 +219,16 @@ export async function POST(request: Request) {
     if (table === 'tours') await ensureTourPostTypeColumn();
     if (table === 'gallery') await ensureGalleryTable();
     const result = await saveWithColumnFallback(table, body.payload, body.id);
-    if (result.error) return NextResponse.json({ error: result.error.message }, { status: 400 });
+    if (result.error) {
+      const busy = isPgTooManyClientsError(result.error.message);
+      const message = busy
+        ? 'Database is busy. Wait a few seconds and click Save again.'
+        : formatDatabaseErrorMessage(result.error.message);
+      return NextResponse.json(
+        { error: message, retryable: busy },
+        { status: busy ? 503 : 400 }
+      );
+    }
     const saved = { ...body.payload, ...(result.data?.[0] || {}) } as RecordRow;
     bustAdminCountsCache();
     revalidatePublicCms(table, saved);
@@ -229,7 +238,11 @@ export async function POST(request: Request) {
     }
     return NextResponse.json({ data: jsonSafeRows(result.data || []) });
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : 'Could not save record' }, { status: 500 });
+    const busy = isPgTooManyClientsError(error);
+    const message = busy
+      ? 'Database is busy. Wait a few seconds and click Save again.'
+      : formatDatabaseErrorMessage(error);
+    return NextResponse.json({ error: message, retryable: busy }, { status: busy ? 503 : 500 });
   }
 }
 

@@ -185,9 +185,13 @@ export function getSql(): Sql {
   return getEdgeSql();
 }
 
+/** Match Postgres `max` on Vercel so slot waits do not pile up behind a single connection. */
 const PG_SLOT_MAX = Math.max(
   1,
-  Math.min(POSTGRES_MAX, Number(process.env.PG_SLOT_MAX) || (process.env.VERCEL ? 3 : 5))
+  Math.min(
+    POSTGRES_MAX,
+    Number(process.env.PG_SLOT_MAX) || (process.env.VERCEL ? 1 : Math.min(5, POSTGRES_MAX))
+  )
 );
 let pgSlotsInUse = 0;
 const pgSlotWaiters: Array<() => void> = [];
